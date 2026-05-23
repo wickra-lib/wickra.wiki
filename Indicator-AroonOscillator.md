@@ -21,7 +21,7 @@
 AroonOscillator = AroonUp − AroonDown
 ```
 
-where [`Aroon`](Indicator-Aroon.md) reports two `[0, 100]` lines measuring
+where [`Aroon`](Indicator-Aroon) reports two `[0, 100]` lines measuring
 how recently the window's highest high and lowest low occurred. Their
 difference lives in `[−100, 100]`: strongly positive means the most recent
 high is much fresher than the most recent low (an up-trend); strongly
@@ -152,7 +152,7 @@ Tushar Chande's Aroon system (1995); the oscillator is the standard
 
 ## See also
 
-- [Indicator-Aroon.md](Indicator-Aroon.md) — the two-line indicator this
+- [Indicator-Aroon.md](Indicator-Aroon) — the two-line indicator this
   collapses.
-- [Indicator-Adx.md](Indicator-Adx.md) — another trend-strength gauge.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Adx.md](Indicator-Adx) — another trend-strength gauge.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

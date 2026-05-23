@@ -28,7 +28,7 @@ LinearReg     = a + b·(period − 1)
 The indicator fits a straight line to the window by ordinary least squares,
 then reports that line's value at the most recent bar. Because it
 extrapolates the *local trend* forward rather than averaging it away, it lags
-a same-period [`Sma`](Indicator-Sma.md) noticeably less. This is
+a same-period [`Sma`](Indicator-Sma) noticeably less. This is
 TA-Lib's `LINEARREG`.
 
 ## Parameters
@@ -50,7 +50,7 @@ impl Indicator for LinearRegression {
 ```
 
 `LinearRegression` is a **scalar** indicator: it consumes one `f64` price per
-step. Because `Input = f64` it can sit inside a [`Chain`](Indicator-Chaining.md).
+step. Because `Input = f64` it can sit inside a [`Chain`](Indicator-Chaining).
 
 ## Warmup
 
@@ -64,8 +64,8 @@ and are precomputed once at construction, and `Σy` / `Σxy` are maintained
 incrementally as the window slides via the closed-form identity
 `new_Σxy = old_Σxy − old_Σy + popped_y₀` (then `Σxy += (n − 1) · new_value`
 and `Σy += new_value`). The same applies to
-[`LinRegSlope`](Indicator-LinRegSlope.md) and
-[`LinRegAngle`](Indicator-LinRegAngle.md).
+[`LinRegSlope`](Indicator-LinRegSlope) and
+[`LinRegAngle`](Indicator-LinRegAngle).
 
 ## Edge cases
 
@@ -139,7 +139,7 @@ Read `LinearRegression` as a low-lag moving average: it tracks price more
 closely than an SMA of the same period because it projects the window's trend
 to the current bar instead of centring on the window. A shorter `period`
 hugs price; a longer one is a smoother trend line. Pair it with
-[`LinRegSlope`](Indicator-LinRegSlope.md) to read the same fit's steepness.
+[`LinRegSlope`](Indicator-LinRegSlope) to read the same fit's steepness.
 
 ## Common pitfalls
 
@@ -155,8 +155,8 @@ the endpoint formulation matches TA-Lib's `LINEARREG`.
 
 ## See also
 
-- [Indicator-LinRegSlope.md](Indicator-LinRegSlope.md) — the slope of the same
+- [Indicator-LinRegSlope.md](Indicator-LinRegSlope) — the slope of the same
   rolling fit.
-- [Indicator-Sma.md](Indicator-Sma.md) — the centred average it is
+- [Indicator-Sma.md](Indicator-Sma) — the centred average it is
   often compared against.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

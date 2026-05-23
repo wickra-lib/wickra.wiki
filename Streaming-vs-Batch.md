@@ -151,10 +151,10 @@ seed followed by 15 000 live updates.
 
 ## See also
 
-- [Quickstart: Python](Quickstart-Python.md) — concrete Python usage of both
+- [Quickstart: Python](Quickstart-Python) — concrete Python usage of both
   paths.
-- [Quickstart: Rust](Quickstart-Rust.md) — the `BatchExt` trait and `?`
+- [Quickstart: Rust](Quickstart-Rust) — the `BatchExt` trait and `?`
   error handling.
-- [Warmup Periods](Warmup-Periods.md) — the exact `warmup_period()` for
+- [Warmup Periods](Warmup-Periods) — the exact `warmup_period()` for
   every indicator.
 - Source: <https://github.com/kingchenc/wickra>

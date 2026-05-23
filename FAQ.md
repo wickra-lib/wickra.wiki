@@ -9,7 +9,7 @@ issue.
 Yes — bit-identical, by construction. `batch(prices)` is a one-line wrapper
 that calls `update(p)` for every `p` in the input. The same unit test —
 `batch_equals_streaming` — pins this for every indicator. See
-[Streaming vs Batch](Streaming-vs-Batch.md) for the full contract.
+[Streaming vs Batch](Streaming-vs-Batch) for the full contract.
 
 ## What does `warmup_period()` mean?
 
@@ -17,7 +17,7 @@ It's the number of inputs an indicator needs before it emits its first
 non-`None` value. For RSI(14) that's 15 (14 diffs plus the seed); for
 SMA(20) it's 20; for MACD(12, 26, 9) it's 34 (`slow + signal − 1`). After
 warmup the indicator never goes back to `None`. The complete table lives
-at [Warmup Periods](Warmup-Periods.md).
+at [Warmup Periods](Warmup-Periods).
 
 ## Why am I getting `None` / `NaN` for the first N values?
 
@@ -37,7 +37,7 @@ for price in feed:
 ## Which indicator should I use for X?
 
 A short cheat-sheet (full version at the bottom of
-[Indicators Overview](Indicators-Overview.md)):
+[Indicators Overview](Indicators-Overview)):
 
 - **trend direction** → MA family (`SMA`, `EMA`, `HMA`, `T3`, `KAMA`)
 - **trend strength** → `ADX`, `ChoppinessIndex`, `VerticalHorizontalFilter`
@@ -73,7 +73,7 @@ untouched. That lets a missing price in your feed pass through without
 poisoning the rest of the series. `ATR` and the volume-aware indicators
 reject non-finite volume at the `Candle::new` boundary, so an aggregator
 that overflows surfaces an error instead of producing a corrupted candle
-(see [Data Layer](Data-Layer.md)).
+(see [Data Layer](Data-Layer)).
 
 ## How fast is Wickra?
 
@@ -98,7 +98,7 @@ The repo ships seven real BTCUSDT datasets at
 10 000 / 10 000 / 5 000 / 3 200 / 105 candles respectively). Refresh them
 with the latest market history via
 `cargo run -p wickra-examples --bin fetch_btcusdt`. See
-[Data Layer](Data-Layer.md) for the full story.
+[Data Layer](Data-Layer) for the full story.
 
 ## How is Wickra different from TA-Lib / pandas-ta / talipp?
 
@@ -111,13 +111,13 @@ with the latest market history via
 * `ta-lib-python` and TA-Lib both require C build tooling on Windows;
   Wickra ships pre-built native wheels.
 
-See the [TA-Lib Migration](TA-Lib-Migration.md) guide for a direct
+See the [TA-Lib Migration](TA-Lib-Migration) guide for a direct
 function-by-function mapping.
 
 ## See also
 
-- [Home](Home.md) — wiki index.
-- [Streaming vs Batch](Streaming-vs-Batch.md) — the central design idea.
-- [TA-Lib Migration](TA-Lib-Migration.md) — function-by-function mapping
+- [Home](Home) — wiki index.
+- [Streaming vs Batch](Streaming-vs-Batch) — the central design idea.
+- [TA-Lib Migration](TA-Lib-Migration) — function-by-function mapping
   table.
-- [Cookbook](Cookbook.md) — practical strategy recipes.
+- [Cookbook](Cookbook) — practical strategy recipes.

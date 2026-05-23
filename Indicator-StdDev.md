@@ -25,7 +25,7 @@ StdDev   = √variance
 
 This is the **population** standard deviation (divisor `n`, not `n − 1`)
 — the exact dispersion measure that drives the band width of
-[`BollingerBands`](Indicator-BollingerBands.md). It is maintained as an
+[`BollingerBands`](Indicator-BollingerBands). It is maintained as an
 O(1) state machine: a running sum and a running sum-of-squares, each
 updated by one add and one subtract per bar. Floating-point cancellation
 can leave the computed variance very slightly negative; it is clamped to
@@ -136,7 +136,7 @@ exactly.
 
 - **Expecting the sample standard deviation.** `StdDev` divides by `n`,
   not `n − 1`. For the unbiased return-based estimator use
-  [`HistoricalVolatility`](Indicator-HistoricalVolatility.md).
+  [`HistoricalVolatility`](Indicator-HistoricalVolatility).
 - **Comparing across instruments.** The output is in price units; a
   `StdDev` of `5` is not comparable between a $10 and a $1000 asset.
 
@@ -148,8 +148,8 @@ Bands and pandas' `rolling(period).std(ddof=0)`.
 
 ## See also
 
-- [Indicator-BollingerBands.md](Indicator-BollingerBands.md) — bands built
+- [Indicator-BollingerBands.md](Indicator-BollingerBands) — bands built
   from this dispersion measure.
-- [Indicator-HistoricalVolatility.md](Indicator-HistoricalVolatility.md) —
+- [Indicator-HistoricalVolatility.md](Indicator-HistoricalVolatility) —
   annualised volatility of log returns.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

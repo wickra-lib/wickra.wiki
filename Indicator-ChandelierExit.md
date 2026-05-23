@@ -157,9 +157,9 @@ matches the standard definition.
 
 ## See also
 
-- [Indicator-SuperTrend.md](Indicator-SuperTrend.md) — an ATR trailing stop
+- [Indicator-SuperTrend.md](Indicator-SuperTrend) — an ATR trailing stop
   with explicit flip logic and a single line.
-- [Indicator-ChandeKrollStop.md](Indicator-ChandeKrollStop.md) — a two-stage
+- [Indicator-ChandeKrollStop.md](Indicator-ChandeKrollStop) — a two-stage
   ATR stop that smooths the preliminary level.
-- [Indicator-Atr.md](Indicator-Atr.md) — the volatility measure underneath.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Atr.md](Indicator-Atr) — the volatility measure underneath.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

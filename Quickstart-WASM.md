@@ -146,9 +146,9 @@ wasm-pack build bindings/wasm --target web --release --features panic-hook
 
 ## See also
 
-- [Quickstart: Node](Quickstart-Node.md) — the native (non-WASM) Node binding.
-- [Streaming vs Batch](Streaming-vs-Batch.md) — why `update` is the primary
+- [Quickstart: Node](Quickstart-Node) — the native (non-WASM) Node binding.
+- [Streaming vs Batch](Streaming-vs-Batch) — why `update` is the primary
   entry point.
-- [Indicators Overview](Indicators-Overview.md) — every indicator and its
+- [Indicators Overview](Indicators-Overview) — every indicator and its
   parameters.
 - Source: <https://github.com/kingchenc/wickra>

@@ -3,7 +3,7 @@
 Practical strategy recipes built on Wickra's streaming indicators. Each
 recipe is a small, runnable snippet you can drop into a backtest loop or a
 live trading bot. Both paths share the same indicator state, so the same
-recipe works in either mode — see [Streaming vs Batch](Streaming-vs-Batch.md).
+recipe works in either mode — see [Streaming vs Batch](Streaming-vs-Batch).
 
 ## 1. RSI mean reversion
 
@@ -109,7 +109,7 @@ for high, low, close in candle_feed:
 
 Only take a 1-minute entry when the 1-hour trend agrees. With Wickra you
 keep one streaming indicator per timeframe and feed each only the candles
-that belong to it. `wickra-data`'s [`Resampler`](Data-Layer.md) rolls one
+that belong to it. `wickra-data`'s [`Resampler`](Data-Layer) rolls one
 candle stream up into a coarser one; the canonical example is
 `examples/rust/src/bin/multi_timeframe.rs`.
 
@@ -172,14 +172,14 @@ let mut chain = Chain::new(Ema::new(14)?, Rsi::new(7)?);
 let out: Vec<Option<f64>> = chain.batch(&prices);
 ```
 
-See [Indicator Chaining](Indicator-Chaining.md) for the chained-warmup rule
+See [Indicator Chaining](Indicator-Chaining) for the chained-warmup rule
 and three-stage examples.
 
 ## See also
 
-- [Indicators Overview](Indicators-Overview.md) — pick the right indicator
+- [Indicators Overview](Indicators-Overview) — pick the right indicator
   for the question you are asking.
-- [Streaming vs Batch](Streaming-vs-Batch.md) — why these recipes work
+- [Streaming vs Batch](Streaming-vs-Batch) — why these recipes work
   bit-identically in both modes.
-- [Data Layer](Data-Layer.md) — `Resampler` and the bundled BTCUSDT
+- [Data Layer](Data-Layer) — `Resampler` and the bundled BTCUSDT
   datasets for live multi-timeframe work.

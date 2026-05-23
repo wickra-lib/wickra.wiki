@@ -69,7 +69,7 @@ that point on, `ema2` starts receiving inputs (the outputs of `ema1`)
 and itself needs `period` of them to seed — first emission at "input
 `period` of `ema1`" = input `2·period − 1` of `Dema`. For
 `Dema::new(14)` this gives `27`, matching the table in
-[Warmup Periods](Warmup-Periods.md).
+[Warmup Periods](Warmup-Periods).
 
 The implementation uses the `?` operator to short-circuit:
 `let e1 = self.ema1.update(input)?; let e2 = self.ema2.update(e1)?;`,
@@ -207,7 +207,7 @@ Commodities**, February 1994 (TEMA).
 
 ## See also
 
-- [Indicator-Ema.md](Indicator-Ema.md) — the building block.
-- [Indicator-Tema.md](Indicator-Tema.md) — three-EMA version, less lag still.
-- [Indicator-Hma.md](Indicator-Hma.md) — same lag-reduction goal, built on WMAs.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Ema.md](Indicator-Ema) — the building block.
+- [Indicator-Tema.md](Indicator-Tema) — three-EMA version, less lag still.
+- [Indicator-Hma.md](Indicator-Hma) — same lag-reduction goal, built on WMAs.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

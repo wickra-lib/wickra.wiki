@@ -23,7 +23,7 @@ MOM_t = price_t − price_{t−period}
 
 The simplest momentum primitive. Positive output means price is higher
 than it was `period` bars ago, negative means lower, and the magnitude is
-the change in raw price units. [`Roc`](Indicator-Roc.md) is the same idea
+the change in raw price units. [`Roc`](Indicator-Roc) is the same idea
 expressed as a percentage of the old price.
 
 ## Parameters
@@ -127,7 +127,7 @@ Output:
 cross (momentum flipping sign) and divergence (price making a new high
 while `Mom` makes a lower high — a stalling trend). Because the output is
 in price units, `Mom` values are not comparable across instruments at
-different price levels; use [`Roc`](Indicator-Roc.md) when you need a
+different price levels; use [`Roc`](Indicator-Roc) when you need a
 scale-free percentage instead.
 
 ## Common pitfalls
@@ -146,6 +146,6 @@ is the standard `price − price[period]` difference, matching TA-Lib's
 
 ## See also
 
-- [Indicator-Roc.md](Indicator-Roc.md) — the percentage-scaled counterpart.
-- [Indicator-Cmo.md](Indicator-Cmo.md) — bounded momentum from summed changes.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Roc.md](Indicator-Roc) — the percentage-scaled counterpart.
+- [Indicator-Cmo.md](Indicator-Cmo) — bounded momentum from summed changes.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

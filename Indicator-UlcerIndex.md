@@ -143,7 +143,7 @@ penalises only downside volatility.
 
 - **Reading it as two-sided volatility.** The Ulcer Index ignores upside
   entirely — a wildly choppy *up*-trend can still score near `0`. Use
-  [`StdDev`](Indicator-StdDev.md) for two-sided dispersion.
+  [`StdDev`](Indicator-StdDev) for two-sided dispersion.
 - **Forgetting the doubled warmup.** Warmup is `2·period − 1`, not
   `period`.
 
@@ -155,6 +155,6 @@ drawdown RMS here follows that definition.
 
 ## See also
 
-- [Indicator-StdDev.md](Indicator-StdDev.md) — two-sided dispersion.
-- [Indicator-Atr.md](Indicator-Atr.md) — per-bar range volatility.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-StdDev.md](Indicator-StdDev) — two-sided dispersion.
+- [Indicator-Atr.md](Indicator-Atr) — per-bar range volatility.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

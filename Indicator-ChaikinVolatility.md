@@ -133,7 +133,7 @@ Output:
 A rising Chaikin Volatility warns that ranges are expanding fast — Chaikin
 associated sharp rises with market tops, where panic widens bars. A low or
 falling reading is the calm, range-contracting market that often precedes a
-move. It complements [`Atr`](Indicator-Atr.md): ATR gives the level of
+move. It complements [`Atr`](Indicator-Atr): ATR gives the level of
 volatility, Chaikin Volatility gives its momentum.
 
 ## Common pitfalls
@@ -149,6 +149,6 @@ here is the standard one.
 
 ## See also
 
-- [Indicator-Atr.md](Indicator-Atr.md) — the level of per-bar volatility.
-- [Indicator-TrueRange.md](Indicator-TrueRange.md) — raw single-bar range.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Atr.md](Indicator-Atr) — the level of per-bar volatility.
+- [Indicator-TrueRange.md](Indicator-TrueRange) — raw single-bar range.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

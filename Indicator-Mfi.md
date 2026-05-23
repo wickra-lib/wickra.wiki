@@ -197,7 +197,7 @@ row 19: 100
 
 ## See also
 
-- [Indicator: Rsi](Indicator-Rsi.md) — the price-only ancestor.
-- [Indicator: Adx](Indicator-Adx.md) — directional/trend strength to
+- [Indicator: Rsi](Indicator-Rsi) — the price-only ancestor.
+- [Indicator: Adx](Indicator-Adx) — directional/trend strength to
   pair with MFI's overbought/oversold reading.
-- [Warmup Periods](Warmup-Periods.md) — bare `period` (no off-by-one).
+- [Warmup Periods](Warmup-Periods) — bare `period` (no off-by-one).

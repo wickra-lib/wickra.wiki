@@ -163,8 +163,8 @@ conventional choice for volatility estimation.
 
 ## See also
 
-- [Indicator-StdDev.md](Indicator-StdDev.md) — population dispersion of
+- [Indicator-StdDev.md](Indicator-StdDev) — population dispersion of
   raw prices.
-- [Indicator-Natr.md](Indicator-Natr.md) — range-based volatility as a
+- [Indicator-Natr.md](Indicator-Natr) — range-based volatility as a
   percentage.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

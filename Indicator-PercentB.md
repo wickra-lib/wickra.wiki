@@ -22,7 +22,7 @@
 ```
 
 where `upper` and `lower` come from
-[`BollingerBands`](Indicator-BollingerBands.md). `%b = 1` is price exactly
+[`BollingerBands`](Indicator-BollingerBands). `%b = 1` is price exactly
 on the upper band, `%b = 0` on the lower band, `%b = 0.5` on the middle
 band. The value is **deliberately not clamped**: a close above the upper
 band gives `%b > 1`, a close below the lower band gives `%b < 0` — so %b
@@ -131,7 +131,7 @@ for example "buy when %b crosses back above 0 from below".
 - **Expecting `[0, 1]` bounds.** %b is intentionally unclamped; values
   outside `[0, 1]` are the band-overshoot signal, not an error.
 - **Confusing it with bandwidth.** %b is price *position*;
-  [`BollingerBandwidth`](Indicator-BollingerBandwidth.md) is band *width*.
+  [`BollingerBandwidth`](Indicator-BollingerBandwidth) is band *width*.
 
 ## References
 
@@ -140,8 +140,8 @@ Bollinger's two derived indicators (with bandwidth).
 
 ## See also
 
-- [Indicator-BollingerBands.md](Indicator-BollingerBands.md) — the bands
+- [Indicator-BollingerBands.md](Indicator-BollingerBands) — the bands
   this locates price within.
-- [Indicator-BollingerBandwidth.md](Indicator-BollingerBandwidth.md) — the
+- [Indicator-BollingerBandwidth.md](Indicator-BollingerBandwidth) — the
   companion derived indicator: band *width*.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

@@ -205,11 +205,11 @@ row 39 hist  : 6.217248937900877e-15
 
 ## See also
 
-- [Indicator: Rsi](Indicator-Rsi.md) — bounded sibling oscillator, useful
+- [Indicator: Rsi](Indicator-Rsi) — bounded sibling oscillator, useful
   as a confirmation filter on top of MACD signals.
-- [Indicator: Trix](Indicator-Trix.md) — another EMA-based momentum
+- [Indicator: Trix](Indicator-Trix) — another EMA-based momentum
   oscillator (triple-smoothed rate of change).
-- [Warmup Periods](Warmup-Periods.md) — table including the `slow +
+- [Warmup Periods](Warmup-Periods) — table including the `slow +
   signal − 1` rule.
-- [Quickstart: Python](Quickstart-Python.md) — MACD multi-column NaN
+- [Quickstart: Python](Quickstart-Python) — MACD multi-column NaN
   pattern explained.

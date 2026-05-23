@@ -141,6 +141,6 @@ standard one.
 
 ## See also
 
-- [Indicator-VerticalHorizontalFilter.md](Indicator-VerticalHorizontalFilter.md)
+- [Indicator-VerticalHorizontalFilter.md](Indicator-VerticalHorizontalFilter)
   — the same trending-vs-ranging question on an inverted scale.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

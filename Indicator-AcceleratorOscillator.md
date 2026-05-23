@@ -22,7 +22,7 @@ AO = SMA(median, ao_fast) − SMA(median, ao_slow)   (the Awesome Oscillator)
 AC = AO − SMA(AO, signal_period)
 ```
 
-Where the [`AwesomeOscillator`](Indicator-AwesomeOscillator.md) measures
+Where the [`AwesomeOscillator`](Indicator-AwesomeOscillator) measures
 momentum, the Accelerator measures the *change* in momentum — it is the AO
 minus a short moving average of itself. Because acceleration leads speed, the
 `AC` tends to turn before the `AO` does. Bill Williams' classic configuration
@@ -139,6 +139,6 @@ Bill Williams' Accelerator Oscillator, from *Trading Chaos*.
 
 ## See also
 
-- [Indicator-AwesomeOscillator.md](Indicator-AwesomeOscillator.md) — the
+- [Indicator-AwesomeOscillator.md](Indicator-AwesomeOscillator) — the
   momentum oscillator the Accelerator is built on.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

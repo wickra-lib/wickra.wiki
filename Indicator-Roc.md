@@ -163,10 +163,10 @@ warmup: 4
 
 ## See also
 
-- [Indicator: Rsi](Indicator-Rsi.md) — same `period + 1` warmup, but
+- [Indicator: Rsi](Indicator-Rsi) — same `period + 1` warmup, but
   bounded.
-- [Indicator: Trix](Indicator-Trix.md) — also a rate of change, but on
+- [Indicator: Trix](Indicator-Trix) — also a rate of change, but on
   a triple-smoothed EMA.
-- [Indicator: MacdIndicator](Indicator-MacdIndicator.md) — momentum
+- [Indicator: MacdIndicator](Indicator-MacdIndicator) — momentum
   cousin operating on EMA differences instead of raw close differences.
-- [Warmup Periods](Warmup-Periods.md) — the `period + 1` family.
+- [Warmup Periods](Warmup-Periods) — the `period + 1` family.

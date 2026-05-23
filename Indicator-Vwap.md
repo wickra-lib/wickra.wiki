@@ -332,9 +332,9 @@ console.log(rv.batch(high, low, close, volume));
 
 ## See also
 
-- [OBV](Indicator-Obv.md) — cumulative signed-volume measure that pairs
+- [OBV](Indicator-Obv) — cumulative signed-volume measure that pairs
   well with VWAP as a divergence flag.
-- [MFI](Indicator-Mfi.md) — money-flow oscillator that also blends
+- [MFI](Indicator-Mfi) — money-flow oscillator that also blends
   typical price with volume.
-- [Bollinger Bands](Indicator-BollingerBands.md) — non-volume volatility
+- [Bollinger Bands](Indicator-BollingerBands) — non-volume volatility
   envelope, often layered alongside VWAP on intraday charts.

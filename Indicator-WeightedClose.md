@@ -21,7 +21,7 @@
 WeightedClose = (high + low + 2·close) / 4
 ```
 
-Like the [`TypicalPrice`](Indicator-TypicalPrice.md), the weighted close
+Like the [`TypicalPrice`](Indicator-TypicalPrice), the weighted close
 collapses an OHLC bar to one number — but it counts the close twice, so the
 result sits closer to where the bar settled than to its range. Reach for it
 when the closing print carries more signal than the extremes.
@@ -116,7 +116,7 @@ Output:
 ## Interpretation
 
 The weighted close sits on the spectrum between the raw close and the
-[`TypicalPrice`](Indicator-TypicalPrice.md): closer to the close, but still
+[`TypicalPrice`](Indicator-TypicalPrice): closer to the close, but still
 nudged by the bar's range. Use it as a drop-in close replacement when you want
 the settlement to dominate without ignoring the extremes entirely.
 
@@ -131,6 +131,6 @@ The Weighted Close; the `(H + L + 2C) / 4` definition is standard (TA-Lib's
 
 ## See also
 
-- [Indicator-TypicalPrice.md](Indicator-TypicalPrice.md) — `(H + L + C) / 3`.
-- [Indicator-MedianPrice.md](Indicator-MedianPrice.md) — `(H + L) / 2`.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-TypicalPrice.md](Indicator-TypicalPrice) — `(H + L + C) / 3`.
+- [Indicator-MedianPrice.md](Indicator-MedianPrice) — `(H + L) / 2`.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

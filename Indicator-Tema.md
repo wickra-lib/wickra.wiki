@@ -67,7 +67,7 @@ adds `period − 1` more inputs to the warmup count:
 - `ema3`, fed from `ema2`, emits first at input `(2·period − 1) + (period − 1) = 3·period − 2`.
 
 For `Tema::new(14)` this gives `40` (matches the table in
-[Warmup Periods](Warmup-Periods.md)); for `Tema::new(5)` (the example
+[Warmup Periods](Warmup-Periods)); for `Tema::new(5)` (the example
 below) it gives `13`. The implementation uses `?` short-circuit on every
 stage, so each inner EMA is only fed once the previous one emits.
 
@@ -201,7 +201,7 @@ in the same article.
 
 ## See also
 
-- [Indicator-Ema.md](Indicator-Ema.md) — the building block.
-- [Indicator-Dema.md](Indicator-Dema.md) — second-order's sibling.
-- [Indicator-Hma.md](Indicator-Hma.md) — similar lag profile, built on WMAs.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Ema.md](Indicator-Ema) — the building block.
+- [Indicator-Dema.md](Indicator-Dema) — second-order's sibling.
+- [Indicator-Hma.md](Indicator-Hma) — similar lag profile, built on WMAs.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

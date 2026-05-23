@@ -26,7 +26,7 @@ denominator is the *total* distance it walked. Their ratio lives in `[0, 1]`:
 a clean trend walks almost only in its net direction, so `VHF` approaches `1`;
 a choppy market doubles back constantly, inflating the denominator and pushing
 `VHF` toward `0`. It answers the same question as the
-[`ChoppinessIndex`](Indicator-ChoppinessIndex.md) on an inverted scale.
+[`ChoppinessIndex`](Indicator-ChoppinessIndex) on an inverted scale.
 
 ## Parameters
 
@@ -47,7 +47,7 @@ impl Indicator for VerticalHorizontalFilter {
 
 `VerticalHorizontalFilter` is a **scalar** indicator: it consumes one `f64`
 close per step. Because `Input = f64` it can sit inside a
-[`Chain`](Indicator-Chaining.md).
+[`Chain`](Indicator-Chaining).
 
 ## Warmup
 
@@ -135,6 +135,6 @@ is the standard one.
 
 ## See also
 
-- [Indicator-ChoppinessIndex.md](Indicator-ChoppinessIndex.md) — the same
+- [Indicator-ChoppinessIndex.md](Indicator-ChoppinessIndex) — the same
   trending-vs-ranging question on an inverted `[0, 100]` scale.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

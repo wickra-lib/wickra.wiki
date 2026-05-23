@@ -21,13 +21,13 @@
 PPO = 100 · (EMA_fast − EMA_slow) / EMA_slow
 ```
 
-PPO is [`MacdIndicator`](Indicator-MacdIndicator.md) divided by the slow
+PPO is [`MacdIndicator`](Indicator-MacdIndicator) divided by the slow
 EMA. That single change makes it **scale-free**: a `PPO` of `1.5` always
 means "the fast EMA is 1.5 % above the slow EMA", whether the instrument
 trades at $5 or $5000 — so PPO values can be compared across assets and
 across time, which raw MACD values cannot. The classic PPO **signal
 line** is a 9-period EMA of this PPO line; compose it with
-[`Chain`](Indicator-Chaining.md) and an `Ema(9)`.
+[`Chain`](Indicator-Chaining) and an `Ema(9)`.
 
 ## Parameters
 
@@ -148,7 +148,7 @@ follows the standard PPO definition and matches TA-Lib's `PPO`.
 
 ## See also
 
-- [Indicator-MacdIndicator.md](Indicator-MacdIndicator.md) — the price-unit
+- [Indicator-MacdIndicator.md](Indicator-MacdIndicator) — the price-unit
   original, with a bundled signal line and histogram.
-- [Indicator-Ema.md](Indicator-Ema.md) — the underlying average.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Ema.md](Indicator-Ema) — the underlying average.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

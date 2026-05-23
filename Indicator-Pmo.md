@@ -30,7 +30,7 @@ scaled by `10`, then smoothed again.
 
 The classic PMO **signal line** is a 10-period EMA of this PMO line. It is
 deliberately not bundled in — compose it yourself with
-[`Chain`](Indicator-Chaining.md) and an `Ema(10)`.
+[`Chain`](Indicator-Chaining) and an `Ema(10)`.
 
 ## Parameters
 
@@ -143,7 +143,7 @@ crossing its zero line (momentum changing sign), PMO crossing its signal
 line (a 10-EMA of PMO — build it with `Chain`), and PMO turning up/down
 from an extreme. Because the rate of change is taken in percentage terms,
 PMO values *are* comparable across instruments — unlike raw
-[`Mom`](Indicator-Mom.md).
+[`Mom`](Indicator-Mom).
 
 ## Common pitfalls
 
@@ -161,9 +161,9 @@ Carl Swenlin, DecisionPoint Price Momentum Oscillator. The
 
 ## See also
 
-- [Indicator-Roc.md](Indicator-Roc.md) — the raw rate of change PMO smooths.
-- [Indicator-Tsi.md](Indicator-Tsi.md) — another double-smoothed momentum
+- [Indicator-Roc.md](Indicator-Roc) — the raw rate of change PMO smooths.
+- [Indicator-Tsi.md](Indicator-Tsi) — another double-smoothed momentum
   oscillator.
-- [Indicator-Chaining.md](Indicator-Chaining.md) — how to add the
+- [Indicator-Chaining.md](Indicator-Chaining) — how to add the
   signal-line EMA.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

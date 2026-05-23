@@ -176,8 +176,8 @@ row 2: -0
 
 ## See also
 
-- [Indicator: Stochastic](Indicator-Stochastic.md) — the positive-axis
+- [Indicator: Stochastic](Indicator-Stochastic) — the positive-axis
   sibling; `%R` and `%K` are linked by `%R = %K − 100`.
-- [Indicator: Rsi](Indicator-Rsi.md) — slower bounded oscillator,
+- [Indicator: Rsi](Indicator-Rsi) — slower bounded oscillator,
   better behaved in trending markets.
-- [Warmup Periods](Warmup-Periods.md) — bare `period` (no off-by-one).
+- [Warmup Periods](Warmup-Periods) — bare `period` (no off-by-one).

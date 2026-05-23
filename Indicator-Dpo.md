@@ -143,7 +143,7 @@ into the past, the latest DPO value does not correspond to the latest bar.
 - **Trading the zero cross.** DPO is detrended *and* time-shifted; its
   latest value is historical. Use it to size cycles, not to time entries.
 - **Reading it as momentum.** It is a detrended price, not a rate of
-  change — see [`Roc`](Indicator-Roc.md) or [`Mom`](Indicator-Mom.md) for
+  change — see [`Roc`](Indicator-Roc) or [`Mom`](Indicator-Mom) for
   momentum.
 
 ## References
@@ -154,8 +154,8 @@ The Detrended Price Oscillator is a standard cycle-analysis study; the
 
 ## See also
 
-- [Indicator-Sma.md](Indicator-Sma.md) — the moving average DPO
+- [Indicator-Sma.md](Indicator-Sma) — the moving average DPO
   detrends against.
-- [Indicator-Roc.md](Indicator-Roc.md) — momentum, the indicator DPO is
+- [Indicator-Roc.md](Indicator-Roc) — momentum, the indicator DPO is
   often confused with.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

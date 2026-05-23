@@ -14,7 +14,7 @@ The two libraries take the same numeric arguments but differ in shape:
 - **Wickra** is a state machine. `wickra.RSI(n)` returns an *instance*; you
   call `.batch(close)` for the full series or `.update(price)` one price at
   a time. The same instance, fed one price per minute, drives a live
-  trading bot — see [Streaming vs Batch](Streaming-vs-Batch.md).
+  trading bot — see [Streaming vs Batch](Streaming-vs-Batch).
 
 Multi-output indicators (MACD, Bollinger Bands, Stochastic, ADX, Aroon,
 Keltner, Donchian, SuperTrend, …) return a tuple from `update` and a 2-D
@@ -86,8 +86,8 @@ short additions on top of the existing engine.
 
 ## See also
 
-- [Indicators Overview](Indicators-Overview.md) — every Wickra indicator,
+- [Indicators Overview](Indicators-Overview) — every Wickra indicator,
   organised by family.
-- [Quickstart: Python](Quickstart-Python.md) — concrete Python usage.
-- [Streaming vs Batch](Streaming-vs-Batch.md) — why Wickra is fast at
+- [Quickstart: Python](Quickstart-Python) — concrete Python usage.
+- [Streaming vs Batch](Streaming-vs-Batch) — why Wickra is fast at
   per-tick updates while TA-Lib re-computes the whole series.

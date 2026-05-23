@@ -178,9 +178,9 @@ vals[49]: 3.5714285714285716
 
 ## See also
 
-- [Indicator: MacdIndicator](Indicator-MacdIndicator.md) — faster
+- [Indicator: MacdIndicator](Indicator-MacdIndicator) — faster
   EMA-based momentum oscillator, useful as a confirmation against
   TRIX zero-line crosses.
-- [Indicator: Roc](Indicator-Roc.md) — the raw, one-stage rate of
+- [Indicator: Roc](Indicator-Roc) — the raw, one-stage rate of
   change TRIX is built on top of.
-- [Warmup Periods](Warmup-Periods.md) — `3 · period − 1` entry.
+- [Warmup Periods](Warmup-Periods) — `3 · period − 1` entry.

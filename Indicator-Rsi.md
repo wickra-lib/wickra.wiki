@@ -190,7 +190,7 @@ last  : 57.91502067008556
 - **`period + 1` warmup, not `period`.** A common bug is sizing the result
   array against `period` and indexing into the warmup region. The first
   `Some` arrives at the *(period + 1)*-th `update`; in batch form, indices
-  `0..period` are `None`/`NaN`. See [Warmup Periods](Warmup-Periods.md).
+  `0..period` are `None`/`NaN`. See [Warmup Periods](Warmup-Periods).
 - **Non-finite inputs are absorbed silently.** `update(f64::NAN)` does not
   advance the state and returns the previous value. If you depend on a 1:1
   input-to-output mapping, pre-validate your data before feeding it in.
@@ -203,11 +203,11 @@ last  : 57.91502067008556
 
 ## See also
 
-- [Indicator: MacdIndicator](Indicator-MacdIndicator.md) — also momentum,
+- [Indicator: MacdIndicator](Indicator-MacdIndicator) — also momentum,
   but trend-following and unbounded.
-- [Indicator: Stochastic](Indicator-Stochastic.md) — sibling bounded
+- [Indicator: Stochastic](Indicator-Stochastic) — sibling bounded
   oscillator, faster and noisier than RSI.
-- [Warmup Periods](Warmup-Periods.md) — the canonical `period + 1`
+- [Warmup Periods](Warmup-Periods) — the canonical `period + 1`
   off-by-one explained.
-- [Quickstart: Python](Quickstart-Python.md) — full RSI batch / streaming
+- [Quickstart: Python](Quickstart-Python) — full RSI batch / streaming
   walk-through.

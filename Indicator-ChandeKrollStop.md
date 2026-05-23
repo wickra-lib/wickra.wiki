@@ -30,7 +30,7 @@ final (window q = stop_period):
 
 Tushar Chande and Stanley Kroll's stop runs in two stages. The first builds a
 preliminary ATR stop off the recent extreme — the same idea as a
-[`ChandelierExit`](Indicator-ChandelierExit.md). The second smooths it: rather
+[`ChandelierExit`](Indicator-ChandelierExit). The second smooths it: rather
 than use that preliminary stop directly, it takes the *most extreme*
 preliminary stop seen over a shorter window `q`. That second pass keeps a
 single unusually wide bar from yanking the stop around. The classic
@@ -148,7 +148,7 @@ Output:
 ## Interpretation
 
 Use `stop_long` to trail a long position and `stop_short` to trail a short.
-Compared with a one-stage [`ChandelierExit`](Indicator-ChandelierExit.md), the
+Compared with a one-stage [`ChandelierExit`](Indicator-ChandelierExit), the
 extra smoothing window makes the Chande Kroll Stop steadier — it will not lurch
 on a single wide-range bar — at the cost of reacting a little slower to a
 genuine trend change.
@@ -168,9 +168,9 @@ the two-stage formulation here matches the common TradingView implementation.
 
 ## See also
 
-- [Indicator-ChandelierExit.md](Indicator-ChandelierExit.md) — the one-stage
+- [Indicator-ChandelierExit.md](Indicator-ChandelierExit) — the one-stage
   ATR stop this smooths.
-- [Indicator-SuperTrend.md](Indicator-SuperTrend.md) — an ATR trailing stop
+- [Indicator-SuperTrend.md](Indicator-SuperTrend) — an ATR trailing stop
   with explicit flip logic.
-- [Indicator-Atr.md](Indicator-Atr.md) — the volatility measure underneath.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Atr.md](Indicator-Atr) — the volatility measure underneath.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

@@ -24,7 +24,7 @@ TR = max( high − low, |high − close_prev|, |low − close_prev| )
 True Range is the greatest of the bar's own range and the two gaps to the
 previous close, so it captures volatility that opens *between* bars — an
 overnight gap — not only the range printed within a bar. The first bar has no
-previous close and falls back to `high − low`. Where [`Atr`](Indicator-Atr.md)
+previous close and falls back to `high − low`. Where [`Atr`](Indicator-Atr)
 is the Wilder-smoothed average of this series, `TrueRange` exposes it raw, one
 value per bar.
 
@@ -124,7 +124,7 @@ Output:
 
 Read `TrueRange` as raw per-bar volatility. It spikes on wide-range or gapping
 bars and shrinks in quiet stretches. Smoothing it with a moving average gives
-[`Atr`](Indicator-Atr.md); using it directly is useful for volatility-scaled
+[`Atr`](Indicator-Atr); using it directly is useful for volatility-scaled
 position sizing or for spotting single outlier bars an average would hide.
 
 ## Common pitfalls
@@ -140,8 +140,8 @@ Systems* (1978).
 
 ## See also
 
-- [Indicator-Atr.md](Indicator-Atr.md) — the Wilder-smoothed average of the
+- [Indicator-Atr.md](Indicator-Atr) — the Wilder-smoothed average of the
   True Range.
-- [Indicator-ChaikinVolatility.md](Indicator-ChaikinVolatility.md) — a
+- [Indicator-ChaikinVolatility.md](Indicator-ChaikinVolatility) — a
   rate-of-change volatility measure.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

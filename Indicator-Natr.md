@@ -21,7 +21,7 @@
 NATR = 100 · ATR(period) / close
 ```
 
-[`Atr`](Indicator-Atr.md) measures volatility in raw price units — a `2.0`
+[`Atr`](Indicator-Atr) measures volatility in raw price units — a `2.0`
 ATR is large on a $10 stock and tiny on a $5000 index. Dividing by the
 current close converts it to a percentage, so a NATR of `2.0` always
 means "the average true range is 2 % of price". That makes NATR readings
@@ -120,7 +120,7 @@ console.log(natr.batch(high, low, close).at(-1));
 instruments or across long stretches of time where the price level
 drifts. A volatility filter like "skip entries when NATR > 5" or a stop
 at "entry − 3 × NATR %" stays meaningful on any symbol. Use raw
-[`Atr`](Indicator-Atr.md) only when you specifically want the answer in
+[`Atr`](Indicator-Atr) only when you specifically want the answer in
 price units (e.g. to place a stop a fixed number of points away).
 
 ## Common pitfalls
@@ -137,7 +137,7 @@ Systems* (1978).
 
 ## See also
 
-- [Indicator-Atr.md](Indicator-Atr.md) — the price-unit original.
-- [Indicator-HistoricalVolatility.md](Indicator-HistoricalVolatility.md) —
+- [Indicator-Atr.md](Indicator-Atr) — the price-unit original.
+- [Indicator-HistoricalVolatility.md](Indicator-HistoricalVolatility) —
   return-based annualised volatility.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

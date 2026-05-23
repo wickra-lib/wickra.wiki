@@ -205,9 +205,9 @@ row 4 [upper, middle, lower]: [ 15, 13, 11 ]
 
 ## See also
 
-- [Bollinger Bands](Indicator-BollingerBands.md) — envelope shaped by
+- [Bollinger Bands](Indicator-BollingerBands) — envelope shaped by
   stddev rather than rolling extrema.
-- [Keltner Channels](Indicator-Keltner.md) — envelope shaped by ATR
+- [Keltner Channels](Indicator-Keltner) — envelope shaped by ATR
   around an EMA centerline.
-- [PSAR](Indicator-Psar.md) — alternative trailing-stop construction
+- [PSAR](Indicator-Psar) — alternative trailing-stop construction
   for breakout systems.

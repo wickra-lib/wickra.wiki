@@ -137,7 +137,7 @@ Output:
 total drifts arbitrarily with cumulative volume). A rising ADL confirms
 that an up-move is backed by accumulation; a *falling* ADL while price
 rises is a bearish divergence — the rally is not being bought into.
-[`ChaikinOscillator`](Indicator-ChaikinOscillator.md) is the standard way
+[`ChaikinOscillator`](Indicator-ChaikinOscillator) is the standard way
 to turn the ADL into a bounded, tradeable oscillator.
 
 ## Common pitfalls
@@ -154,7 +154,7 @@ formulation here matches the standard definition (StockCharts, TA-Lib's
 
 ## See also
 
-- [Indicator-Obv.md](Indicator-Obv.md) — cumulative *signed* volume.
-- [Indicator-ChaikinOscillator.md](Indicator-ChaikinOscillator.md) — an
+- [Indicator-Obv.md](Indicator-Obv) — cumulative *signed* volume.
+- [Indicator-ChaikinOscillator.md](Indicator-ChaikinOscillator) — an
   oscillator built on the ADL.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

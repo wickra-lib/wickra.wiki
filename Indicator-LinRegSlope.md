@@ -24,7 +24,7 @@ b = (n·Σxy − Σx·Σy) / (n·Σxx − (Σx)²)
 ```
 
 `LinRegSlope` fits a straight line to the window by ordinary least squares —
-the same fit as [`LinearRegression`](Indicator-LinearRegression.md) — but
+the same fit as [`LinearRegression`](Indicator-LinearRegression) — but
 reports the *slope* `b` instead of the endpoint. The slope is in price units
 per bar: positive while price trends up, negative while it trends down, near
 zero when it is ranging. This is TA-Lib's `LINEARREG_SLOPE`.
@@ -48,7 +48,7 @@ impl Indicator for LinRegSlope {
 ```
 
 `LinRegSlope` is a **scalar** indicator: it consumes one `f64` price per step.
-Because `Input = f64` it can sit inside a [`Chain`](Indicator-Chaining.md).
+Because `Input = f64` it can sit inside a [`Chain`](Indicator-Chaining).
 
 ## Warmup
 
@@ -142,8 +142,8 @@ TA-Lib's `LINEARREG_SLOPE`.
 
 ## See also
 
-- [Indicator-LinearRegression.md](Indicator-LinearRegression.md) — the
+- [Indicator-LinearRegression.md](Indicator-LinearRegression) — the
   endpoint of the same rolling fit.
-- [Indicator-Mom.md](Indicator-Mom.md) — raw price-difference
+- [Indicator-Mom.md](Indicator-Mom) — raw price-difference
   momentum, the unsmoothed cousin.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

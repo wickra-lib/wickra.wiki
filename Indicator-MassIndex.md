@@ -165,8 +165,8 @@ Commodities* (1992). The double-EMA-of-range construction and the `(9,
 
 ## See also
 
-- [Indicator-Atr.md](Indicator-Atr.md) — directional-free
+- [Indicator-Atr.md](Indicator-Atr) — directional-free
   volatility in price units.
-- [Indicator-BollingerBands.md](Indicator-BollingerBands.md)
+- [Indicator-BollingerBands.md](Indicator-BollingerBands)
   — another range-expansion lens.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

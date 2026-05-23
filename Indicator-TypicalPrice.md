@@ -23,7 +23,7 @@ TypicalPrice = (high + low + close) / 3
 
 The typical price collapses a full OHLC bar to one number, giving the close
 no more weight than the two extremes. It is the price series that
-[`Cci`](Indicator-Cci.md) and [`Mfi`](Indicator-Mfi.md)
+[`Cci`](Indicator-Cci) and [`Mfi`](Indicator-Mfi)
 are defined on, and a common input to feed any close-driven indicator when you
 want the bar's range reflected in the value.
 
@@ -131,6 +131,6 @@ standard (StockCharts, TA-Lib's `TYPPRICE`).
 
 ## See also
 
-- [Indicator-MedianPrice.md](Indicator-MedianPrice.md) — `(H + L) / 2`.
-- [Indicator-WeightedClose.md](Indicator-WeightedClose.md) — `(H + L + 2C) / 4`.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-MedianPrice.md](Indicator-MedianPrice) — `(H + L) / 2`.
+- [Indicator-WeightedClose.md](Indicator-WeightedClose) — `(H + L + 2C) / 4`.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

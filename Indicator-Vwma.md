@@ -149,7 +149,7 @@ by heavy volume and lags moves on thin volume. The classic read is the
 `Vwma`-vs-`Sma` relationship: `Vwma` above `Sma` means recent strength was
 volume-backed (more trustworthy); `Vwma` below `Sma` means the up-moves
 came on light volume. It is a session-independent cousin of
-[`Vwap`](Indicator-Vwap.md) — VWAP weights by volume since the
+[`Vwap`](Indicator-Vwap) — VWAP weights by volume since the
 start of the stream, VWMA over a fixed rolling window.
 
 ## Common pitfalls
@@ -169,7 +169,7 @@ with an explicit zero-volume fallback added for robustness.
 
 ## See also
 
-- [Indicator-Sma.md](Indicator-Sma.md) — the equal-weighted counterpart.
-- [Indicator-Vwap.md](Indicator-Vwap.md) — volume-weighted price
+- [Indicator-Sma.md](Indicator-Sma) — the equal-weighted counterpart.
+- [Indicator-Vwap.md](Indicator-Vwap) — volume-weighted price
   since the start of the stream.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

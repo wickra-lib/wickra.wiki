@@ -165,7 +165,7 @@ match Tillson's published derivation and TA-Lib's `T3`.
 
 ## See also
 
-- [Indicator-Tema.md](Indicator-Tema.md) — the three-EMA relative.
-- [Indicator-Dema.md](Indicator-Dema.md) — the two-EMA relative.
-- [Indicator-Zlema.md](Indicator-Zlema.md) — low-lag average via de-lagging.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Tema.md](Indicator-Tema) — the three-EMA relative.
+- [Indicator-Dema.md](Indicator-Dema) — the two-EMA relative.
+- [Indicator-Zlema.md](Indicator-Zlema) — low-lag average via de-lagging.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

@@ -141,7 +141,7 @@ factor is `1 / period` rather than `2 / (period + 1)`, an `Smma(n)` is
 roughly as smooth as an `Ema(2n − 1)` — useful when you want maximum
 noise rejection from a single line. Its main role in this library,
 however, is structural: it is the exact smoothing kernel inside
-[`Rsi`](Indicator-Rsi.md) and [`Atr`](Indicator-Atr.md),
+[`Rsi`](Indicator-Rsi) and [`Atr`](Indicator-Atr),
 so reaching for `Smma` directly lets you reproduce Wilder-style averages
 on any series.
 
@@ -163,8 +163,8 @@ the standard SMA-seeded formulation, matching TA-Lib's `RMA`.
 
 ## See also
 
-- [Indicator-Ema.md](Indicator-Ema.md) — faster exponential average.
-- [Indicator-Sma.md](Indicator-Sma.md) — the equal-weighted mean used as
+- [Indicator-Ema.md](Indicator-Ema) — faster exponential average.
+- [Indicator-Sma.md](Indicator-Sma) — the equal-weighted mean used as
   the SMMA seed.
-- [Indicator-Trima.md](Indicator-Trima.md) — the other F1 average.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Trima.md](Indicator-Trima) — the other F1 average.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

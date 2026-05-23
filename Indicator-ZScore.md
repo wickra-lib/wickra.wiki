@@ -45,7 +45,7 @@ impl Indicator for ZScore {
 ```
 
 `ZScore` is a **scalar** indicator: it consumes one `f64` price per step.
-Because `Input = f64` it can sit inside a [`Chain`](Indicator-Chaining.md).
+Because `Input = f64` it can sit inside a [`Chain`](Indicator-Chaining).
 
 ## Warmup
 
@@ -132,8 +132,8 @@ window.
 
 ## See also
 
-- [Indicator-StdDev.md](Indicator-StdDev.md) — the rolling
+- [Indicator-StdDev.md](Indicator-StdDev) — the rolling
   standard deviation in the denominator.
-- [Indicator-LinearRegression.md](Indicator-LinearRegression.md) — another
+- [Indicator-LinearRegression.md](Indicator-LinearRegression) — another
   rolling statistical fit.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

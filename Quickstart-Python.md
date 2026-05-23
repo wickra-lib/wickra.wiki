@@ -174,8 +174,8 @@ table of indicator values" workflows; for live workflows, see
 
 ## See also
 
-- [Quickstart: Rust](Quickstart-Rust.md) — same API surface in Rust.
-- [Streaming vs Batch](Streaming-vs-Batch.md) — why the streaming path is
+- [Quickstart: Rust](Quickstart-Rust) — same API surface in Rust.
+- [Streaming vs Batch](Streaming-vs-Batch) — why the streaming path is
   the primary one, not a convenience.
-- [Warmup Periods](Warmup-Periods.md) — the full table of warmup counts.
+- [Warmup Periods](Warmup-Periods) — the full table of warmup counts.
 - Source: <https://github.com/kingchenc/wickra>

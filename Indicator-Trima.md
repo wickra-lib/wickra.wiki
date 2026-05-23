@@ -143,7 +143,7 @@ triangular weight profile damps the most recent bar far more than a plain
 `Sma` does, so whipsaws are rare. The cost is lag — a `Trima(n)` lags
 roughly like an `Sma(n/2)` doubled. Use it as a slow trend filter where a
 clean, low-noise line matters more than fast reaction; prefer
-[`Ema`](Indicator-Ema.md) or [`Hma`](Indicator-Hma.md) when responsiveness
+[`Ema`](Indicator-Ema) or [`Hma`](Indicator-Hma) when responsiveness
 matters.
 
 ## Common pitfalls
@@ -160,7 +160,7 @@ odd/even split used here (`n1`, `n2`) matches TA-Lib's `TRIMA`.
 
 ## See also
 
-- [Indicator-Sma.md](Indicator-Sma.md) — the building block applied twice.
-- [Indicator-Wma.md](Indicator-Wma.md) — linear (not triangular) weights.
-- [Indicator-Smma.md](Indicator-Smma.md) — the other F1 average.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Sma.md](Indicator-Sma) — the building block applied twice.
+- [Indicator-Wma.md](Indicator-Wma) — linear (not triangular) weights.
+- [Indicator-Smma.md](Indicator-Smma) — the other F1 average.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

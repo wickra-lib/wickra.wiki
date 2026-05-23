@@ -24,7 +24,7 @@ index" in 0-indexed terms is `warmup_period − 1`.
 > The rows are keyed by **constructor**, not by indicator name. `Vwap`
 > appears twice — once for the cumulative `Vwap::new()` and once for the
 > finite-window `RollingVwap::new(period)` — because the two share the
-> indicator name `Vwap` (see [Indicators-Overview.md](Indicators-Overview.md))
+> indicator name `Vwap` (see [Indicators-Overview.md](Indicators-Overview))
 > but have different warmup periods. That is the only such pair; every other
 > row is one canonical indicator.
 
@@ -167,8 +167,8 @@ authoritative TypeScript surface.)
 
 ## See also
 
-- [Streaming vs Batch](Streaming-vs-Batch.md) — the `is_ready()` gate, and
+- [Streaming vs Batch](Streaming-vs-Batch) — the `is_ready()` gate, and
   why a `len(prices) > warmup_period` check is the wrong abstraction.
-- [Indicator Chaining](Indicator-Chaining.md) — how warmups stack inside a
+- [Indicator Chaining](Indicator-Chaining) — how warmups stack inside a
   `Chain`.
 - Source: <https://github.com/kingchenc/wickra>

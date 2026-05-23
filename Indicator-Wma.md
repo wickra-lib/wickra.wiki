@@ -155,7 +155,7 @@ fast-WMA-vs-slow-WMA) apply.
 
 The most important downstream use of `Wma` inside Wickra is `Hma`:
 `Hma` is built entirely from three `Wma` instances (see
-[Indicator-Hma.md](Indicator-Hma.md)).
+[Indicator-Hma.md](Indicator-Hma)).
 
 ## Common pitfalls
 
@@ -179,7 +179,7 @@ reference implementation and matches Wickra's output bit-for-bit.
 
 ## See also
 
-- [Indicator-Sma.md](Indicator-Sma.md) — equal weights instead of linear.
-- [Indicator-Ema.md](Indicator-Ema.md) — exponential decay instead of linear.
-- [Indicator-Hma.md](Indicator-Hma.md) — Hull MA, built from three WMAs.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Sma.md](Indicator-Sma) — equal weights instead of linear.
+- [Indicator-Ema.md](Indicator-Ema) — exponential decay instead of linear.
+- [Indicator-Hma.md](Indicator-Hma) — Hull MA, built from three WMAs.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

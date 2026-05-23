@@ -156,7 +156,7 @@ warmupPeriod: 3
    or `Hma` will give earlier (but noisier) signals at the same period.
 
 Prefer `Sma` when you want the simplest possible reference price — for
-example, as the middle band of [`BollingerBands`](Indicators-Overview.md),
+example, as the middle band of [`BollingerBands`](Indicators-Overview),
 which uses an SMA by construction. Prefer `Ema` if you want the same
 smoothness profile but slightly less lag on direction changes.
 
@@ -168,7 +168,7 @@ smoothness profile but slightly less lag on direction changes.
 - **Slicing batch results with `> warmup_period` instead of
   `~np.isnan(...)`.** In Python the batch output has `NaN` for warmup
   rows; in Rust it has `None`. Use the warmup-aware mask to filter — see
-  the [Quickstart: Python](Quickstart-Python.md#macd-a-multi-column-indicator-and-its-warmup-nans)
+  the [Quickstart: Python](Quickstart-Python#macd-a-multi-column-indicator-and-its-warmup-nans)
   pattern. Slicing by `prices.size - warmup_period` works for a single
   indicator but breaks the moment you compose two of them via `Chain`.
 
@@ -181,8 +181,8 @@ and pandas (`rolling(period).mean()`).
 
 ## See also
 
-- [Indicator-Ema.md](Indicator-Ema.md) — same smoothness budget, less lag.
-- [Indicator-Wma.md](Indicator-Wma.md) — linear weights instead of equal.
-- [Indicator-Hma.md](Indicator-Hma.md) — built on three WMAs for near-zero
+- [Indicator-Ema.md](Indicator-Ema) — same smoothness budget, less lag.
+- [Indicator-Wma.md](Indicator-Wma) — linear weights instead of equal.
+- [Indicator-Hma.md](Indicator-Hma) — built on three WMAs for near-zero
   lag.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

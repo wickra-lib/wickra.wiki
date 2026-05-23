@@ -211,9 +211,9 @@ row 19 : { k: 47.26766986190959, d: 62.55762656278284 }
 
 ## See also
 
-- [Indicator: Rsi](Indicator-Rsi.md) — sister bounded oscillator, slower
+- [Indicator: Rsi](Indicator-Rsi) — sister bounded oscillator, slower
   and smoother than `%K`.
-- [Indicator: WilliamsR](Indicator-WilliamsR.md) — the negated mirror of
+- [Indicator: WilliamsR](Indicator-WilliamsR) — the negated mirror of
   fast `%K`, plotted on `[−100, 0]`.
-- [Warmup Periods](Warmup-Periods.md) — `k_period + d_period − 1` rule
+- [Warmup Periods](Warmup-Periods) — `k_period + d_period − 1` rule
   in context.

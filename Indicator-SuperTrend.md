@@ -166,8 +166,8 @@ the widely used TradingView / Olivier Seban definition.
 
 ## See also
 
-- [Indicator-Psar.md](Indicator-Psar.md) — Wilder's parabolic stop-and-reverse.
-- [Indicator-AtrTrailingStop.md](Indicator-AtrTrailingStop.md) — a plain
+- [Indicator-Psar.md](Indicator-Psar) — Wilder's parabolic stop-and-reverse.
+- [Indicator-AtrTrailingStop.md](Indicator-AtrTrailingStop) — a plain
   ATR trailing stop without the band ratchet.
-- [Indicator-Atr.md](Indicator-Atr.md) — the volatility measure underneath.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Atr.md](Indicator-Atr) — the volatility measure underneath.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

@@ -22,7 +22,7 @@ MedianPrice = (high + low) / 2
 
 The median price is the centre of the bar's range — it discards where the bar
 opened and closed entirely. It is the price series Bill Williams'
-[`AwesomeOscillator`](Indicator-AwesomeOscillator.md) is built on,
+[`AwesomeOscillator`](Indicator-AwesomeOscillator) is built on,
 and a useful close substitute when the close is noisy relative to the range.
 
 ## Parameters
@@ -130,6 +130,6 @@ The Median Price; the `(H + L) / 2` definition is standard (TA-Lib's
 
 ## See also
 
-- [Indicator-TypicalPrice.md](Indicator-TypicalPrice.md) — `(H + L + C) / 3`.
-- [Indicator-WeightedClose.md](Indicator-WeightedClose.md) — `(H + L + 2C) / 4`.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-TypicalPrice.md](Indicator-TypicalPrice) — `(H + L + C) / 3`.
+- [Indicator-WeightedClose.md](Indicator-WeightedClose) — `(H + L + 2C) / 4`.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

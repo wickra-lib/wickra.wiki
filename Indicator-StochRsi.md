@@ -154,11 +154,11 @@ it further (an SMA of StochRSI) and trade the crossover.
 
 Tushar Chande and Stanley Kroll, *The New Technical Trader* (1994). The
 implementation is the standard Stochastic-of-RSI; the flat-window
-convention (`50`) matches this library's [`Stochastic`](Indicator-Stochastic.md).
+convention (`50`) matches this library's [`Stochastic`](Indicator-Stochastic).
 
 ## See also
 
-- [Indicator-Rsi.md](Indicator-Rsi.md) — the underlying oscillator.
-- [Indicator-Stochastic.md](Indicator-Stochastic.md) — the same formula on
+- [Indicator-Rsi.md](Indicator-Rsi) — the underlying oscillator.
+- [Indicator-Stochastic.md](Indicator-Stochastic) — the same formula on
   price instead of RSI.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

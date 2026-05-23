@@ -22,7 +22,7 @@ LinRegAngle = atan(LinRegSlope) · 180 / π
 ```
 
 The angle carries exactly the same information as
-[`LinRegSlope`](Indicator-LinRegSlope.md) — positive while price trends up,
+[`LinRegSlope`](Indicator-LinRegSlope) — positive while price trends up,
 negative while it trends down — but maps the unbounded slope through `atan`
 onto `(−90°, +90°)`. That bounded, price-unit-free scale makes "how steep is
 the trend" comparable at a glance and across instruments. This is TA-Lib's
@@ -47,7 +47,7 @@ impl Indicator for LinRegAngle {
 ```
 
 `LinRegAngle` is a **scalar** indicator: it consumes one `f64` price per step.
-Because `Input = f64` it can sit inside a [`Chain`](Indicator-Chaining.md).
+Because `Input = f64` it can sit inside a [`Chain`](Indicator-Chaining).
 
 ## Warmup
 
@@ -121,7 +121,7 @@ The angle is read like a slope: sign gives trend direction, magnitude gives
 how steeply price is pitched. Because it is bounded to `±90°` it is convenient
 for thresholds — e.g. "only trade with the trend while the angle exceeds
 `30°`" — and for comparing trend pitch across instruments with different price
-scales, which the raw [`LinRegSlope`](Indicator-LinRegSlope.md) cannot do.
+scales, which the raw [`LinRegSlope`](Indicator-LinRegSlope) cannot do.
 
 ## Common pitfalls
 
@@ -136,8 +136,8 @@ TA-Lib's `LINEARREG_ANGLE`.
 
 ## See also
 
-- [Indicator-LinRegSlope.md](Indicator-LinRegSlope.md) — the same fit's slope,
+- [Indicator-LinRegSlope.md](Indicator-LinRegSlope) — the same fit's slope,
   in raw price-per-bar units.
-- [Indicator-LinearRegression.md](Indicator-LinearRegression.md) — the
+- [Indicator-LinearRegression.md](Indicator-LinearRegression) — the
   endpoint of the same rolling fit.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

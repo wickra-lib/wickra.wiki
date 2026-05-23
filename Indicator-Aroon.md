@@ -198,8 +198,8 @@ row 14: { up: 100, down: 0 }
 
 ## See also
 
-- [Indicator: Adx](Indicator-Adx.md) — alternative trend-strength
+- [Indicator: Adx](Indicator-Adx) — alternative trend-strength
   measure with explicit `+DI` / `−DI` direction.
-- [Indicator: Stochastic](Indicator-Stochastic.md) — also range-window
+- [Indicator: Stochastic](Indicator-Stochastic) — also range-window
   based, but reports close position rather than extremum age.
-- [Warmup Periods](Warmup-Periods.md) — the `period + 1` family.
+- [Warmup Periods](Warmup-Periods) — the `period + 1` family.

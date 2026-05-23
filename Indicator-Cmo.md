@@ -150,6 +150,6 @@ gain/loss sum here matches the original definition and TA-Lib's `CMO`.
 
 ## See also
 
-- [Indicator-Rsi.md](Indicator-Rsi.md) — the Wilder-smoothed relative.
-- [Indicator-Mom.md](Indicator-Mom.md) — raw price-difference momentum.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Rsi.md](Indicator-Rsi) — the Wilder-smoothed relative.
+- [Indicator-Mom.md](Indicator-Mom) — raw price-difference momentum.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

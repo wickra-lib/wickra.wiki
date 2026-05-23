@@ -188,8 +188,8 @@ row 39: 14.5
 
 ## See also
 
-- [Indicator: MacdIndicator](Indicator-MacdIndicator.md) — sister
+- [Indicator: MacdIndicator](Indicator-MacdIndicator) — sister
   oscillator on closes (with an extra signal line on top).
-- [Indicator: Trix](Indicator-Trix.md) — momentum oscillator on a
+- [Indicator: Trix](Indicator-Trix) — momentum oscillator on a
   triple-smoothed series.
-- [Warmup Periods](Warmup-Periods.md) — bare `slow_period`.
+- [Warmup Periods](Warmup-Periods) — bare `slow_period`.

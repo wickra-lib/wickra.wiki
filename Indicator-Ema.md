@@ -194,7 +194,7 @@ smoothing identity attributed to Robert Brown (1956).
 
 ## See also
 
-- [Indicator-Sma.md](Indicator-Sma.md) — equal weights, identical seed.
-- [Indicator-Dema.md](Indicator-Dema.md) — `2·EMA − EMA(EMA)`.
-- [Indicator-Tema.md](Indicator-Tema.md) — `3·EMA − 3·EMA(EMA) + EMA(EMA(EMA))`.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Sma.md](Indicator-Sma) — equal weights, identical seed.
+- [Indicator-Dema.md](Indicator-Dema) — `2·EMA − EMA(EMA)`.
+- [Indicator-Tema.md](Indicator-Tema) — `3·EMA − 3·EMA(EMA) + EMA(EMA(EMA))`.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

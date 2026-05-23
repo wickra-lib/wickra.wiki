@@ -23,7 +23,7 @@ Coppock = WMA( ROC(roc_long) + ROC(roc_short), wma_period )
 
 Edwin Coppock built this in 1962 as a long-horizon buy signal for stock
 indices. The two rates of change blend a slightly longer and a slightly
-shorter momentum horizon; the [`Wma`](Indicator-Wma.md) smooths
+shorter momentum horizon; the [`Wma`](Indicator-Wma) smooths
 their sum. On a **monthly** chart with the conventional
 `(14, 11, 10)` settings, the curve turning *up from below zero* has
 historically marked the start of a new bull phase.
@@ -148,6 +148,6 @@ The `WMA(ROC(14) + ROC(11), 10)` construction here is Coppock's original.
 
 ## See also
 
-- [Indicator-Roc.md](Indicator-Roc.md) — the rate-of-change building block.
-- [Indicator-Wma.md](Indicator-Wma.md) — the smoothing average.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Roc.md](Indicator-Roc) — the rate-of-change building block.
+- [Indicator-Wma.md](Indicator-Wma) — the smoothing average.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

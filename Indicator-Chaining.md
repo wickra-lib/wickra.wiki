@@ -86,7 +86,7 @@ fn warmup_period(&self) -> usize {
 
 For `Chain::new(Ema::new(14)?, Rsi::new(7)?)` this expands to
 `14 + 8 = 22` (RSI(7)'s warmup is `period + 1 = 8` — see
-[Warmup Periods](Warmup-Periods.md) for the off-by-one detail).
+[Warmup Periods](Warmup-Periods) for the off-by-one detail).
 
 In practice the chain emits one input earlier than that conservative sum
 because the moment EMA(14) starts producing values is input 14, and RSI(7)
@@ -171,9 +171,9 @@ binding's `update` method. No information is lost.
 
 ## See also
 
-- [Quickstart: Rust](Quickstart-Rust.md) — the `Chain` example in context.
-- [Warmup Periods](Warmup-Periods.md) — the underlying stage formulas, and
+- [Quickstart: Rust](Quickstart-Rust) — the `Chain` example in context.
+- [Warmup Periods](Warmup-Periods) — the underlying stage formulas, and
   the RSI `period + 1` off-by-one.
-- [Streaming vs Batch](Streaming-vs-Batch.md) — `Chain` works with both
+- [Streaming vs Batch](Streaming-vs-Batch) — `Chain` works with both
   paths automatically, via `BatchExt`.
 - Source: <https://github.com/kingchenc/wickra>

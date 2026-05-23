@@ -250,8 +250,8 @@ Output:
 
 ## See also
 
-- [ATR](Indicator-Atr.md) — sister indicator from the same Wilder text.
-- [Donchian Channels](Indicator-Donchian.md) — alternative breakout-style
+- [ATR](Indicator-Atr) — sister indicator from the same Wilder text.
+- [Donchian Channels](Indicator-Donchian) — alternative breakout-style
   trailing stop based on rolling extrema.
-- [Keltner Channels](Indicator-Keltner.md) — envelope you can use as a
+- [Keltner Channels](Indicator-Keltner) — envelope you can use as a
   smoother stop boundary than PSAR in choppy regimes.

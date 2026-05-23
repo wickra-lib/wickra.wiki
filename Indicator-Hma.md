@@ -222,7 +222,7 @@ original HMA derivation, hosted on Hull's site at
 
 ## See also
 
-- [Indicator-Wma.md](Indicator-Wma.md) — the building block.
-- [Indicator-Tema.md](Indicator-Tema.md) — same lag-reduction goal, EMA-based.
-- [Indicator-Kama.md](Indicator-Kama.md) — adaptive smoothing instead of fixed.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Wma.md](Indicator-Wma) — the building block.
+- [Indicator-Tema.md](Indicator-Tema) — same lag-reduction goal, EMA-based.
+- [Indicator-Kama.md](Indicator-Kama) — adaptive smoothing instead of fixed.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

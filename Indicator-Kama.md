@@ -78,7 +78,7 @@ The "off-by-one" is because the efficiency ratio compares `price_t` to
 `price_{t-er_period}` and sums `er_period` consecutive absolute diffs;
 that requires `er_period + 1` prices in the window. For
 `Kama::classic()` (`er_period = 10`) the first emission lands on input
-11, matching the table in [Warmup Periods](Warmup-Periods.md).
+11, matching the table in [Warmup Periods](Warmup-Periods).
 
 The implementation uses a `VecDeque` of capacity `er_period + 1`. Once
 full, every subsequent `update` pops the front and pushes the new
@@ -243,8 +243,8 @@ empirically.
 
 ## See also
 
-- [Indicator-Ema.md](Indicator-Ema.md) — the two endpoints (`fast` and
+- [Indicator-Ema.md](Indicator-Ema) — the two endpoints (`fast` and
   `slow`) KAMA interpolates between.
-- [Indicator-Hma.md](Indicator-Hma.md) — the other "smart" trend filter in
+- [Indicator-Hma.md](Indicator-Hma) — the other "smart" trend filter in
   Wickra.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

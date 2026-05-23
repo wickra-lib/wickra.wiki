@@ -31,7 +31,7 @@ This is the trailing stop popularised by the "UT Bot": a single line that sits
 stop the level only ratchets *toward* price — up in an uptrend, down in a
 downtrend — and never away from it. When a close crosses the stop the level
 snaps to the opposite side of the new close, flipping the trade. Unlike the
-[`ChandelierExit`](Indicator-ChandelierExit.md), it hangs off the close
+[`ChandelierExit`](Indicator-ChandelierExit), it hangs off the close
 itself, not the window's extreme, and reports one line rather than two.
 
 ## Parameters
@@ -150,7 +150,7 @@ the trade more room — fewer flips, wider risk; a smaller one flips sooner.
 ## Common pitfalls
 
 - **Expecting it off the window high.** It trails the *close*, so it can sit
-  closer to price than a [`ChandelierExit`](Indicator-ChandelierExit.md).
+  closer to price than a [`ChandelierExit`](Indicator-ChandelierExit).
 - **Feeding it scalar prices.** It needs the full `high`/`low`/`close` bar to
   drive the ATR.
 
@@ -161,9 +161,9 @@ here matches the common Sylvain Vervoort formulation.
 
 ## See also
 
-- [Indicator-SuperTrend.md](Indicator-SuperTrend.md) — an ATR trailing stop
+- [Indicator-SuperTrend.md](Indicator-SuperTrend) — an ATR trailing stop
   with band ratcheting and an explicit direction flag.
-- [Indicator-ChandelierExit.md](Indicator-ChandelierExit.md) — an ATR stop hung
+- [Indicator-ChandelierExit.md](Indicator-ChandelierExit) — an ATR stop hung
   off the window's extreme instead of the close.
-- [Indicator-Atr.md](Indicator-Atr.md) — the volatility measure underneath.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicator-Atr.md](Indicator-Atr) — the volatility measure underneath.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

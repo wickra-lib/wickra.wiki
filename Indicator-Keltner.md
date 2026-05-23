@@ -1,6 +1,6 @@
 # Keltner Channels
 
-> A pure composition of [EMA](Indicator-Ema.md) on typical price plus
+> A pure composition of [EMA](Indicator-Ema) on typical price plus
 > ATR-scaled envelopes. The middle line is the trend filter, the bands are
 > the volatility cone.
 
@@ -206,9 +206,9 @@ row 4 [upper, middle, lower]: [ 17.166666666666664, 13.166666666666666, 9.166666
 
 ## See also
 
-- [EMA](Indicator-Ema.md) — the centerline component.
-- [ATR](Indicator-Atr.md) — the envelope width component.
-- [Bollinger Bands](Indicator-BollingerBands.md) — envelope using stddev
+- [EMA](Indicator-Ema) — the centerline component.
+- [ATR](Indicator-Atr) — the envelope width component.
+- [Bollinger Bands](Indicator-BollingerBands) — envelope using stddev
   rather than ATR; useful side-by-side comparison.
-- [Donchian Channels](Indicator-Donchian.md) — envelope using rolling
+- [Donchian Channels](Indicator-Donchian) — envelope using rolling
   extrema with no smoothing.

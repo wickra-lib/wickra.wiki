@@ -253,9 +253,9 @@ Output:
 
 ## See also
 
-- [Keltner Channels](Indicator-Keltner.md) — same envelope shape but band
+- [Keltner Channels](Indicator-Keltner) — same envelope shape but band
   width is driven by ATR instead of stddev.
-- [Donchian Channels](Indicator-Donchian.md) — rolling high/low envelope
+- [Donchian Channels](Indicator-Donchian) — rolling high/low envelope
   with no smoothing.
-- [ATR](Indicator-Atr.md) — the volatility scale most commonly used to
+- [ATR](Indicator-Atr) — the volatility scale most commonly used to
   size Bollinger-style stops.

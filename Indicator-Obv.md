@@ -181,9 +181,9 @@ Output:
 
 ## See also
 
-- [VWAP](Indicator-Vwap.md) — volume-weighted price benchmark; OBV and
+- [VWAP](Indicator-Vwap) — volume-weighted price benchmark; OBV and
   VWAP are the two canonical volume-aware indicators in the panel.
-- [MFI](Indicator-Mfi.md) — money-flow index, an oscillator blending
+- [MFI](Indicator-Mfi) — money-flow index, an oscillator blending
   typical price with volume.
-- [SMA](Indicator-Sma.md) / [EMA](Indicator-Ema.md) — the smoothers
+- [SMA](Indicator-Sma) / [EMA](Indicator-Ema) — the smoothers
   most commonly layered on top of OBV to define trade triggers.

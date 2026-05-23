@@ -165,10 +165,10 @@ through to the npm sub-package and the install just works.
 
 ## See also
 
-- [Quickstart: Python](Quickstart-Python.md) — sibling binding with NumPy
+- [Quickstart: Python](Quickstart-Python) — sibling binding with NumPy
   shapes.
-- [Streaming vs Batch](Streaming-vs-Batch.md) — why `update` is the primary
+- [Streaming vs Batch](Streaming-vs-Batch) — why `update` is the primary
   entry point, not `batch`.
-- [Warmup Periods](Warmup-Periods.md) — exact `warmup_period()` for every
+- [Warmup Periods](Warmup-Periods) — exact `warmup_period()` for every
   indicator.
 - Source: <https://github.com/kingchenc/wickra>

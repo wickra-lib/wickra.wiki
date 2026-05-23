@@ -236,9 +236,9 @@ row 39: { plusDi: 80, minusDi: 0, adx: 100 }
 
 ## See also
 
-- [Indicator: Rsi](Indicator-Rsi.md) — shares Wilder smoothing.
-- [Indicator: Aroon](Indicator-Aroon.md) — alternative trend-strength
+- [Indicator: Rsi](Indicator-Rsi) — shares Wilder smoothing.
+- [Indicator: Aroon](Indicator-Aroon) — alternative trend-strength
   measure, range-based.
-- [Indicator: MacdIndicator](Indicator-MacdIndicator.md) — trend-following
+- [Indicator: MacdIndicator](Indicator-MacdIndicator) — trend-following
   momentum, useful as a confirmation against `+DI` / `−DI`.
-- [Warmup Periods](Warmup-Periods.md) — the `2 · period` ADX entry.
+- [Warmup Periods](Warmup-Periods) — the `2 · period` ADX entry.

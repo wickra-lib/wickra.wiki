@@ -216,10 +216,10 @@ null
 
 ## See also
 
-- [Bollinger Bands](Indicator-BollingerBands.md) — stddev-based volatility
+- [Bollinger Bands](Indicator-BollingerBands) — stddev-based volatility
   envelope around an SMA.
-- [Keltner Channels](Indicator-Keltner.md) — directly composes EMA + ATR.
-- [Donchian Channels](Indicator-Donchian.md) — rolling high/low without
+- [Keltner Channels](Indicator-Keltner) — directly composes EMA + ATR.
+- [Donchian Channels](Indicator-Donchian) — rolling high/low without
   any smoothing.
-- [PSAR](Indicator-Psar.md) — uses ATR-like volatility tracking implicitly
+- [PSAR](Indicator-Psar) — uses ATR-like volatility tracking implicitly
   through its acceleration factor.

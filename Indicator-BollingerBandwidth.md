@@ -22,7 +22,7 @@ Bandwidth = (upper − lower) / middle
 ```
 
 where `upper`, `middle` and `lower` come from
-[`BollingerBands`](Indicator-BollingerBands.md). Since the bands are
+[`BollingerBands`](Indicator-BollingerBands). Since the bands are
 `middle ± multiplier · stddev`, the bandwidth simplifies to
 `2 · multiplier · stddev / middle` — volatility normalised by price level.
 Its extremes name two classic patterns: the **squeeze** (bandwidth at a
@@ -148,8 +148,8 @@ of Bollinger's two derived indicators (with %b).
 
 ## See also
 
-- [Indicator-BollingerBands.md](Indicator-BollingerBands.md) — the bands
+- [Indicator-BollingerBands.md](Indicator-BollingerBands) — the bands
   this measures.
-- [Indicator-PercentB.md](Indicator-PercentB.md) — the companion derived
+- [Indicator-PercentB.md](Indicator-PercentB) — the companion derived
   indicator: price *position* within the bands.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.

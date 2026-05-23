@@ -190,9 +190,9 @@ row 24: 126.66666666666667
 
 ## See also
 
-- [Indicator: Rsi](Indicator-Rsi.md) — bounded sibling for comparison.
-- [Indicator: WilliamsR](Indicator-WilliamsR.md) — another candle-input
+- [Indicator: Rsi](Indicator-Rsi) — bounded sibling for comparison.
+- [Indicator: WilliamsR](Indicator-WilliamsR) — another candle-input
   oscillator, range-based rather than deviation-based.
-- [Indicator: Mfi](Indicator-Mfi.md) — volume-weighted RSI; useful as a
+- [Indicator: Mfi](Indicator-Mfi) — volume-weighted RSI; useful as a
   confirmation alongside CCI.
-- [Warmup Periods](Warmup-Periods.md) — `period` (no off-by-one).
+- [Warmup Periods](Warmup-Periods) — `period` (no off-by-one).

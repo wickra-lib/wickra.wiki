@@ -21,7 +21,7 @@
 ChaikinOsc_t = EMA(ADL, fast)_t − EMA(ADL, slow)_t
 ```
 
-The [`Adl`](Indicator-Adl.md) is an unbounded line that drifts with cumulative
+The [`Adl`](Indicator-Adl) is an unbounded line that drifts with cumulative
 volume — useful for its slope but awkward to trade directly. The Chaikin
 Oscillator applies the MACD construction to it: difference a fast and a slow
 EMA of the ADL to get a zero-centred momentum reading. Positive values mean
@@ -152,9 +152,9 @@ Accumulation/Distribution Line (StockCharts).
 
 ## See also
 
-- [Indicator-Adl.md](Indicator-Adl.md) — the cumulative line this oscillates.
-- [Indicator-ChaikinMoneyFlow.md](Indicator-ChaikinMoneyFlow.md) — a bounded
+- [Indicator-Adl.md](Indicator-Adl) — the cumulative line this oscillates.
+- [Indicator-ChaikinMoneyFlow.md](Indicator-ChaikinMoneyFlow) — a bounded
   ratio built from the same money-flow volume.
-- [Indicator-MacdIndicator.md](Indicator-MacdIndicator.md) — the
+- [Indicator-MacdIndicator.md](Indicator-MacdIndicator) — the
   same fast/slow EMA-difference construction on price.
-- [Indicators-Overview.md](Indicators-Overview.md) — the full taxonomy.
+- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
