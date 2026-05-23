@@ -137,7 +137,7 @@ Systems* (1978).
 
 ## See also
 
-- [Indicator-Atr.md](Indicator-Atr) — the price-unit original.
-- [Indicator-HistoricalVolatility.md](Indicator-HistoricalVolatility) —
+- [Indicator-Atr](Indicator-Atr) — the price-unit original.
+- [Indicator-HistoricalVolatility](Indicator-HistoricalVolatility) —
   return-based annualised volatility.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

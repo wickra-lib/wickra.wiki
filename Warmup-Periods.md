@@ -24,7 +24,7 @@ index" in 0-indexed terms is `warmup_period − 1`.
 > The rows are keyed by **constructor**, not by indicator name. `Vwap`
 > appears twice — once for the cumulative `Vwap::new()` and once for the
 > finite-window `RollingVwap::new(period)` — because the two share the
-> indicator name `Vwap` (see [Indicators-Overview.md](Indicators-Overview))
+> indicator name `Vwap` (see [Indicators-Overview](Indicators-Overview))
 > but have different warmup periods. That is the only such pair; every other
 > row is one canonical indicator.
 

@@ -161,9 +161,9 @@ Carl Swenlin, DecisionPoint Price Momentum Oscillator. The
 
 ## See also
 
-- [Indicator-Roc.md](Indicator-Roc) — the raw rate of change PMO smooths.
-- [Indicator-Tsi.md](Indicator-Tsi) — another double-smoothed momentum
+- [Indicator-Roc](Indicator-Roc) — the raw rate of change PMO smooths.
+- [Indicator-Tsi](Indicator-Tsi) — another double-smoothed momentum
   oscillator.
-- [Indicator-Chaining.md](Indicator-Chaining) — how to add the
+- [Indicator-Chaining](Indicator-Chaining) — how to add the
   signal-line EMA.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

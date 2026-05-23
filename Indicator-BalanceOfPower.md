@@ -133,6 +133,6 @@ Balance of Power, popularised by Igor Livshin; the `(close − open) /
 
 ## See also
 
-- [Indicator-AwesomeOscillator.md](Indicator-AwesomeOscillator) — another
+- [Indicator-AwesomeOscillator](Indicator-AwesomeOscillator) — another
   Bill Williams-era price oscillator.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

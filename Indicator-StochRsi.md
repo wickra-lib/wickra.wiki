@@ -158,7 +158,7 @@ convention (`50`) matches this library's [`Stochastic`](Indicator-Stochastic).
 
 ## See also
 
-- [Indicator-Rsi.md](Indicator-Rsi) — the underlying oscillator.
-- [Indicator-Stochastic.md](Indicator-Stochastic) — the same formula on
+- [Indicator-Rsi](Indicator-Rsi) — the underlying oscillator.
+- [Indicator-Stochastic](Indicator-Stochastic) — the same formula on
   price instead of RSI.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

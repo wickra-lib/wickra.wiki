@@ -154,7 +154,7 @@ formulation here matches the standard definition (StockCharts, TA-Lib's
 
 ## See also
 
-- [Indicator-Obv.md](Indicator-Obv) — cumulative *signed* volume.
-- [Indicator-ChaikinOscillator.md](Indicator-ChaikinOscillator) — an
+- [Indicator-Obv](Indicator-Obv) — cumulative *signed* volume.
+- [Indicator-ChaikinOscillator](Indicator-ChaikinOscillator) — an
   oscillator built on the ADL.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

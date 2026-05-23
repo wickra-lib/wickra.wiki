@@ -148,7 +148,7 @@ follows the standard PPO definition and matches TA-Lib's `PPO`.
 
 ## See also
 
-- [Indicator-MacdIndicator.md](Indicator-MacdIndicator) — the price-unit
+- [Indicator-MacdIndicator](Indicator-MacdIndicator) — the price-unit
   original, with a bundled signal line and histogram.
-- [Indicator-Ema.md](Indicator-Ema) — the underlying average.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-Ema](Indicator-Ema) — the underlying average.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

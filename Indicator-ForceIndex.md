@@ -147,8 +147,8 @@ Alexander Elder's Force Index, introduced in *Trading for a Living* (1993).
 
 ## See also
 
-- [Indicator-Obv.md](Indicator-Obv) — cumulative signed volume, a coarser
+- [Indicator-Obv](Indicator-Obv) — cumulative signed volume, a coarser
   volume-conviction gauge.
-- [Indicator-VolumePriceTrend.md](Indicator-VolumePriceTrend) — cumulative
+- [Indicator-VolumePriceTrend](Indicator-VolumePriceTrend) — cumulative
   volume scaled by percentage move.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

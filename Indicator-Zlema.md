@@ -160,7 +160,7 @@ of Stocks & Commodities* (2010). The implementation here uses the standard
 
 ## See also
 
-- [Indicator-Ema.md](Indicator-Ema) — the inner average ZLEMA de-lags.
-- [Indicator-Hma.md](Indicator-Hma) — another low-lag average, via WMAs.
-- [Indicator-T3.md](Indicator-T3) — low-lag average via a six-EMA cascade.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-Ema](Indicator-Ema) — the inner average ZLEMA de-lags.
+- [Indicator-Hma](Indicator-Hma) — another low-lag average, via WMAs.
+- [Indicator-T3](Indicator-T3) — low-lag average via a six-EMA cascade.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

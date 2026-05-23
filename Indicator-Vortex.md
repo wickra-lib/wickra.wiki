@@ -153,7 +153,7 @@ definition here follows their original.
 
 ## See also
 
-- [Indicator-Adx.md](Indicator-Adx) — Wilder's directional system.
-- [Indicator-Atr.md](Indicator-Atr) — the true range
+- [Indicator-Adx](Indicator-Adx) — Wilder's directional system.
+- [Indicator-Atr](Indicator-Atr) — the true range
   Vortex normalises against.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

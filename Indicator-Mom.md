@@ -146,6 +146,6 @@ is the standard `price − price[period]` difference, matching TA-Lib's
 
 ## See also
 
-- [Indicator-Roc.md](Indicator-Roc) — the percentage-scaled counterpart.
-- [Indicator-Cmo.md](Indicator-Cmo) — bounded momentum from summed changes.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-Roc](Indicator-Roc) — the percentage-scaled counterpart.
+- [Indicator-Cmo](Indicator-Cmo) — bounded momentum from summed changes.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

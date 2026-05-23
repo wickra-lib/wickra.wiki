@@ -154,7 +154,7 @@ common definition.
 
 ## See also
 
-- [Indicator-Obv.md](Indicator-Obv) — cumulative signed volume, the
+- [Indicator-Obv](Indicator-Obv) — cumulative signed volume, the
   closest relative.
-- [Indicator-Adl.md](Indicator-Adl) — cumulative range-weighted volume.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-Adl](Indicator-Adl) — cumulative range-weighted volume.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

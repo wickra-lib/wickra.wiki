@@ -132,8 +132,8 @@ window.
 
 ## See also
 
-- [Indicator-StdDev.md](Indicator-StdDev) — the rolling
+- [Indicator-StdDev](Indicator-StdDev) — the rolling
   standard deviation in the denominator.
-- [Indicator-LinearRegression.md](Indicator-LinearRegression) — another
+- [Indicator-LinearRegression](Indicator-LinearRegression) — another
   rolling statistical fit.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

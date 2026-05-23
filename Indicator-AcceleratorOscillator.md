@@ -139,6 +139,6 @@ Bill Williams' Accelerator Oscillator, from *Trading Chaos*.
 
 ## See also
 
-- [Indicator-AwesomeOscillator.md](Indicator-AwesomeOscillator) — the
+- [Indicator-AwesomeOscillator](Indicator-AwesomeOscillator) — the
   momentum oscillator the Accelerator is built on.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

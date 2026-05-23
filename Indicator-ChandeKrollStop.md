@@ -168,9 +168,9 @@ the two-stage formulation here matches the common TradingView implementation.
 
 ## See also
 
-- [Indicator-ChandelierExit.md](Indicator-ChandelierExit) — the one-stage
+- [Indicator-ChandelierExit](Indicator-ChandelierExit) — the one-stage
   ATR stop this smooths.
-- [Indicator-SuperTrend.md](Indicator-SuperTrend) — an ATR trailing stop
+- [Indicator-SuperTrend](Indicator-SuperTrend) — an ATR trailing stop
   with explicit flip logic.
-- [Indicator-Atr.md](Indicator-Atr) — the volatility measure underneath.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-Atr](Indicator-Atr) — the volatility measure underneath.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

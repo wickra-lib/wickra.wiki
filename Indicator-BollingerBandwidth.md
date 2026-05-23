@@ -148,8 +148,8 @@ of Bollinger's two derived indicators (with %b).
 
 ## See also
 
-- [Indicator-BollingerBands.md](Indicator-BollingerBands) — the bands
+- [Indicator-BollingerBands](Indicator-BollingerBands) — the bands
   this measures.
-- [Indicator-PercentB.md](Indicator-PercentB) — the companion derived
+- [Indicator-PercentB](Indicator-PercentB) — the companion derived
   indicator: price *position* within the bands.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

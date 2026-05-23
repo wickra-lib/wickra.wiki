@@ -153,7 +153,7 @@ The double-EMA-of-momentum definition here follows Blau's original.
 
 ## See also
 
-- [Indicator-Mom.md](Indicator-Mom) — the raw momentum TSI smooths.
-- [Indicator-MacdIndicator.md](Indicator-MacdIndicator) — another
+- [Indicator-Mom](Indicator-Mom) — the raw momentum TSI smooths.
+- [Indicator-MacdIndicator](Indicator-MacdIndicator) — another
   EMA-difference momentum oscillator with a signal line.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

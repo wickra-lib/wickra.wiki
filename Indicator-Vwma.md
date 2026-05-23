@@ -169,7 +169,7 @@ with an explicit zero-volume fallback added for robustness.
 
 ## See also
 
-- [Indicator-Sma.md](Indicator-Sma) — the equal-weighted counterpart.
-- [Indicator-Vwap.md](Indicator-Vwap) — volume-weighted price
+- [Indicator-Sma](Indicator-Sma) — the equal-weighted counterpart.
+- [Indicator-Vwap](Indicator-Vwap) — volume-weighted price
   since the start of the stream.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

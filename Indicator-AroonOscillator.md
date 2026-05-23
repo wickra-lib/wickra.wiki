@@ -152,7 +152,7 @@ Tushar Chande's Aroon system (1995); the oscillator is the standard
 
 ## See also
 
-- [Indicator-Aroon.md](Indicator-Aroon) — the two-line indicator this
+- [Indicator-Aroon](Indicator-Aroon) — the two-line indicator this
   collapses.
-- [Indicator-Adx.md](Indicator-Adx) — another trend-strength gauge.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-Adx](Indicator-Adx) — another trend-strength gauge.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

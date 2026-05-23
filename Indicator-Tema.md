@@ -201,7 +201,7 @@ in the same article.
 
 ## See also
 
-- [Indicator-Ema.md](Indicator-Ema) — the building block.
-- [Indicator-Dema.md](Indicator-Dema) — second-order's sibling.
-- [Indicator-Hma.md](Indicator-Hma) — similar lag profile, built on WMAs.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-Ema](Indicator-Ema) — the building block.
+- [Indicator-Dema](Indicator-Dema) — second-order's sibling.
+- [Indicator-Hma](Indicator-Hma) — similar lag profile, built on WMAs.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

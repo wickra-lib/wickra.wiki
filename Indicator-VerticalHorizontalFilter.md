@@ -135,6 +135,6 @@ is the standard one.
 
 ## See also
 
-- [Indicator-ChoppinessIndex.md](Indicator-ChoppinessIndex) — the same
+- [Indicator-ChoppinessIndex](Indicator-ChoppinessIndex) — the same
   trending-vs-ranging question on an inverted `[0, 100]` scale.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

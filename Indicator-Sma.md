@@ -181,8 +181,8 @@ and pandas (`rolling(period).mean()`).
 
 ## See also
 
-- [Indicator-Ema.md](Indicator-Ema) — same smoothness budget, less lag.
-- [Indicator-Wma.md](Indicator-Wma) — linear weights instead of equal.
-- [Indicator-Hma.md](Indicator-Hma) — built on three WMAs for near-zero
+- [Indicator-Ema](Indicator-Ema) — same smoothness budget, less lag.
+- [Indicator-Wma](Indicator-Wma) — linear weights instead of equal.
+- [Indicator-Hma](Indicator-Hma) — built on three WMAs for near-zero
   lag.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

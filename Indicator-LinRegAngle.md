@@ -136,8 +136,8 @@ TA-Lib's `LINEARREG_ANGLE`.
 
 ## See also
 
-- [Indicator-LinRegSlope.md](Indicator-LinRegSlope) — the same fit's slope,
+- [Indicator-LinRegSlope](Indicator-LinRegSlope) — the same fit's slope,
   in raw price-per-bar units.
-- [Indicator-LinearRegression.md](Indicator-LinearRegression) — the
+- [Indicator-LinearRegression](Indicator-LinearRegression) — the
   endpoint of the same rolling fit.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

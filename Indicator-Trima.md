@@ -160,7 +160,7 @@ odd/even split used here (`n1`, `n2`) matches TA-Lib's `TRIMA`.
 
 ## See also
 
-- [Indicator-Sma.md](Indicator-Sma) — the building block applied twice.
-- [Indicator-Wma.md](Indicator-Wma) — linear (not triangular) weights.
-- [Indicator-Smma.md](Indicator-Smma) — the other F1 average.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-Sma](Indicator-Sma) — the building block applied twice.
+- [Indicator-Wma](Indicator-Wma) — linear (not triangular) weights.
+- [Indicator-Smma](Indicator-Smma) — the other F1 average.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

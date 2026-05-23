@@ -161,9 +161,9 @@ here matches the common Sylvain Vervoort formulation.
 
 ## See also
 
-- [Indicator-SuperTrend.md](Indicator-SuperTrend) — an ATR trailing stop
+- [Indicator-SuperTrend](Indicator-SuperTrend) — an ATR trailing stop
   with band ratcheting and an explicit direction flag.
-- [Indicator-ChandelierExit.md](Indicator-ChandelierExit) — an ATR stop hung
+- [Indicator-ChandelierExit](Indicator-ChandelierExit) — an ATR stop hung
   off the window's extreme instead of the close.
-- [Indicator-Atr.md](Indicator-Atr) — the volatility measure underneath.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-Atr](Indicator-Atr) — the volatility measure underneath.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

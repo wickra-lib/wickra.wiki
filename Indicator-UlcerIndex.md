@@ -155,6 +155,6 @@ drawdown RMS here follows that definition.
 
 ## See also
 
-- [Indicator-StdDev.md](Indicator-StdDev) — two-sided dispersion.
-- [Indicator-Atr.md](Indicator-Atr) — per-bar range volatility.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-StdDev](Indicator-StdDev) — two-sided dispersion.
+- [Indicator-Atr](Indicator-Atr) — per-bar range volatility.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

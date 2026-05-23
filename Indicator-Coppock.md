@@ -148,6 +148,6 @@ The `WMA(ROC(14) + ROC(11), 10)` construction here is Coppock's original.
 
 ## See also
 
-- [Indicator-Roc.md](Indicator-Roc) — the rate-of-change building block.
-- [Indicator-Wma.md](Indicator-Wma) — the smoothing average.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-Roc](Indicator-Roc) — the rate-of-change building block.
+- [Indicator-Wma](Indicator-Wma) — the smoothing average.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

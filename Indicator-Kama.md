@@ -243,8 +243,8 @@ empirically.
 
 ## See also
 
-- [Indicator-Ema.md](Indicator-Ema) — the two endpoints (`fast` and
+- [Indicator-Ema](Indicator-Ema) — the two endpoints (`fast` and
   `slow`) KAMA interpolates between.
-- [Indicator-Hma.md](Indicator-Hma) — the other "smart" trend filter in
+- [Indicator-Hma](Indicator-Hma) — the other "smart" trend filter in
   Wickra.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

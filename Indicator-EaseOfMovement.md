@@ -153,8 +153,8 @@ the standard definition.
 
 ## See also
 
-- [Indicator-ForceIndex.md](Indicator-ForceIndex) — a different
+- [Indicator-ForceIndex](Indicator-ForceIndex) — a different
   price-change-vs-volume gauge.
-- [Indicator-ChaikinMoneyFlow.md](Indicator-ChaikinMoneyFlow) — bounded
+- [Indicator-ChaikinMoneyFlow](Indicator-ChaikinMoneyFlow) — bounded
   money-flow balance.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

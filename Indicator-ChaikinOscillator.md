@@ -152,9 +152,9 @@ Accumulation/Distribution Line (StockCharts).
 
 ## See also
 
-- [Indicator-Adl.md](Indicator-Adl) — the cumulative line this oscillates.
-- [Indicator-ChaikinMoneyFlow.md](Indicator-ChaikinMoneyFlow) — a bounded
+- [Indicator-Adl](Indicator-Adl) — the cumulative line this oscillates.
+- [Indicator-ChaikinMoneyFlow](Indicator-ChaikinMoneyFlow) — a bounded
   ratio built from the same money-flow volume.
-- [Indicator-MacdIndicator.md](Indicator-MacdIndicator) — the
+- [Indicator-MacdIndicator](Indicator-MacdIndicator) — the
   same fast/slow EMA-difference construction on price.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

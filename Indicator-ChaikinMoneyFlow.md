@@ -152,7 +152,7 @@ matches the standard definition (StockCharts).
 
 ## See also
 
-- [Indicator-Adl.md](Indicator-Adl) — the cumulative line CMF is built on.
-- [Indicator-ChaikinOscillator.md](Indicator-ChaikinOscillator) — the
+- [Indicator-Adl](Indicator-Adl) — the cumulative line CMF is built on.
+- [Indicator-ChaikinOscillator](Indicator-ChaikinOscillator) — the
   EMA-difference oscillator on the ADL.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

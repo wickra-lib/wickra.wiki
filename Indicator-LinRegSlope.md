@@ -142,8 +142,8 @@ TA-Lib's `LINEARREG_SLOPE`.
 
 ## See also
 
-- [Indicator-LinearRegression.md](Indicator-LinearRegression) — the
+- [Indicator-LinearRegression](Indicator-LinearRegression) — the
   endpoint of the same rolling fit.
-- [Indicator-Mom.md](Indicator-Mom) — raw price-difference
+- [Indicator-Mom](Indicator-Mom) — raw price-difference
   momentum, the unsmoothed cousin.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

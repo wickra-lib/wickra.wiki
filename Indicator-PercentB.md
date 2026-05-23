@@ -140,8 +140,8 @@ Bollinger's two derived indicators (with bandwidth).
 
 ## See also
 
-- [Indicator-BollingerBands.md](Indicator-BollingerBands) — the bands
+- [Indicator-BollingerBands](Indicator-BollingerBands) — the bands
   this locates price within.
-- [Indicator-BollingerBandwidth.md](Indicator-BollingerBandwidth) — the
+- [Indicator-BollingerBandwidth](Indicator-BollingerBandwidth) — the
   companion derived indicator: band *width*.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

@@ -172,7 +172,7 @@ Larry Williams, "The Ultimate Oscillator", *Technical Analysis of Stocks
 
 ## See also
 
-- [Indicator-Stochastic.md](Indicator-Stochastic) — single-timeframe
+- [Indicator-Stochastic](Indicator-Stochastic) — single-timeframe
   bounded oscillator.
-- [Indicator-Rsi.md](Indicator-Rsi) — the canonical momentum oscillator.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-Rsi](Indicator-Rsi) — the canonical momentum oscillator.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

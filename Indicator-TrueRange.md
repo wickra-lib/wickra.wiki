@@ -140,8 +140,8 @@ Systems* (1978).
 
 ## See also
 
-- [Indicator-Atr.md](Indicator-Atr) — the Wilder-smoothed average of the
+- [Indicator-Atr](Indicator-Atr) — the Wilder-smoothed average of the
   True Range.
-- [Indicator-ChaikinVolatility.md](Indicator-ChaikinVolatility) — a
+- [Indicator-ChaikinVolatility](Indicator-ChaikinVolatility) — a
   rate-of-change volatility measure.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

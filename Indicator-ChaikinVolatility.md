@@ -149,6 +149,6 @@ here is the standard one.
 
 ## See also
 
-- [Indicator-Atr.md](Indicator-Atr) — the level of per-bar volatility.
-- [Indicator-TrueRange.md](Indicator-TrueRange) — raw single-bar range.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-Atr](Indicator-Atr) — the level of per-bar volatility.
+- [Indicator-TrueRange](Indicator-TrueRange) — raw single-bar range.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

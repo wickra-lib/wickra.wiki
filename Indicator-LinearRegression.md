@@ -155,8 +155,8 @@ the endpoint formulation matches TA-Lib's `LINEARREG`.
 
 ## See also
 
-- [Indicator-LinRegSlope.md](Indicator-LinRegSlope) — the slope of the same
+- [Indicator-LinRegSlope](Indicator-LinRegSlope) — the slope of the same
   rolling fit.
-- [Indicator-Sma.md](Indicator-Sma) — the centred average it is
+- [Indicator-Sma](Indicator-Sma) — the centred average it is
   often compared against.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

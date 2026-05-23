@@ -148,8 +148,8 @@ Bands and pandas' `rolling(period).std(ddof=0)`.
 
 ## See also
 
-- [Indicator-BollingerBands.md](Indicator-BollingerBands) — bands built
+- [Indicator-BollingerBands](Indicator-BollingerBands) — bands built
   from this dispersion measure.
-- [Indicator-HistoricalVolatility.md](Indicator-HistoricalVolatility) —
+- [Indicator-HistoricalVolatility](Indicator-HistoricalVolatility) —
   annualised volatility of log returns.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

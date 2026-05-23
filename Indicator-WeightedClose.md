@@ -131,6 +131,6 @@ The Weighted Close; the `(H + L + 2C) / 4` definition is standard (TA-Lib's
 
 ## See also
 
-- [Indicator-TypicalPrice.md](Indicator-TypicalPrice) — `(H + L + C) / 3`.
-- [Indicator-MedianPrice.md](Indicator-MedianPrice) — `(H + L) / 2`.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-TypicalPrice](Indicator-TypicalPrice) — `(H + L + C) / 3`.
+- [Indicator-MedianPrice](Indicator-MedianPrice) — `(H + L) / 2`.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

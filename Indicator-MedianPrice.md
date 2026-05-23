@@ -130,6 +130,6 @@ The Median Price; the `(H + L) / 2` definition is standard (TA-Lib's
 
 ## See also
 
-- [Indicator-TypicalPrice.md](Indicator-TypicalPrice) — `(H + L + C) / 3`.
-- [Indicator-WeightedClose.md](Indicator-WeightedClose) — `(H + L + 2C) / 4`.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-TypicalPrice](Indicator-TypicalPrice) — `(H + L + C) / 3`.
+- [Indicator-WeightedClose](Indicator-WeightedClose) — `(H + L + 2C) / 4`.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

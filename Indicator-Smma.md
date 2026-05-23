@@ -163,8 +163,8 @@ the standard SMA-seeded formulation, matching TA-Lib's `RMA`.
 
 ## See also
 
-- [Indicator-Ema.md](Indicator-Ema) — faster exponential average.
-- [Indicator-Sma.md](Indicator-Sma) — the equal-weighted mean used as
+- [Indicator-Ema](Indicator-Ema) — faster exponential average.
+- [Indicator-Sma](Indicator-Sma) — the equal-weighted mean used as
   the SMMA seed.
-- [Indicator-Trima.md](Indicator-Trima) — the other F1 average.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-Trima](Indicator-Trima) — the other F1 average.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

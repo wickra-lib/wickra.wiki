@@ -207,7 +207,7 @@ Commodities**, February 1994 (TEMA).
 
 ## See also
 
-- [Indicator-Ema.md](Indicator-Ema) — the building block.
-- [Indicator-Tema.md](Indicator-Tema) — three-EMA version, less lag still.
-- [Indicator-Hma.md](Indicator-Hma) — same lag-reduction goal, built on WMAs.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-Ema](Indicator-Ema) — the building block.
+- [Indicator-Tema](Indicator-Tema) — three-EMA version, less lag still.
+- [Indicator-Hma](Indicator-Hma) — same lag-reduction goal, built on WMAs.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

@@ -75,7 +75,7 @@ Release notes and tagged builds:
 
 ### Indicator reference
 
-Start with [Indicators-Overview.md](Indicators-Overview) for the full
+Start with [Indicators-Overview](Indicators-Overview) for the full
 eight-family taxonomy and the shared `Indicator` trait surface. The
 per-indicator pages below cover formulas, parameters, warmup behaviour, edge
 cases, and verified Rust / Python / Node examples. They are grouped by family,
@@ -83,98 +83,98 @@ mirroring the `indicators/<family>/` directory layout.
 
 **Moving Averages** — smooth the price series to surface direction.
 
-- [Indicator-Sma.md](Indicator-Sma)
-- [Indicator-Ema.md](Indicator-Ema)
-- [Indicator-Wma.md](Indicator-Wma)
-- [Indicator-Dema.md](Indicator-Dema)
-- [Indicator-Tema.md](Indicator-Tema)
-- [Indicator-Hma.md](Indicator-Hma)
-- [Indicator-Kama.md](Indicator-Kama)
-- [Indicator-Smma.md](Indicator-Smma)
-- [Indicator-Trima.md](Indicator-Trima)
-- [Indicator-Zlema.md](Indicator-Zlema)
-- [Indicator-T3.md](Indicator-T3)
-- [Indicator-Vwma.md](Indicator-Vwma)
+- [Indicator-Sma](Indicator-Sma)
+- [Indicator-Ema](Indicator-Ema)
+- [Indicator-Wma](Indicator-Wma)
+- [Indicator-Dema](Indicator-Dema)
+- [Indicator-Tema](Indicator-Tema)
+- [Indicator-Hma](Indicator-Hma)
+- [Indicator-Kama](Indicator-Kama)
+- [Indicator-Smma](Indicator-Smma)
+- [Indicator-Trima](Indicator-Trima)
+- [Indicator-Zlema](Indicator-Zlema)
+- [Indicator-T3](Indicator-T3)
+- [Indicator-Vwma](Indicator-Vwma)
 
 **Momentum Oscillators** — measure the rate of price change.
 
-- [Indicator-Rsi.md](Indicator-Rsi)
-- [Indicator-Stochastic.md](Indicator-Stochastic)
-- [Indicator-Cci.md](Indicator-Cci)
-- [Indicator-Roc.md](Indicator-Roc)
-- [Indicator-WilliamsR.md](Indicator-WilliamsR)
-- [Indicator-Mfi.md](Indicator-Mfi)
-- [Indicator-AwesomeOscillator.md](Indicator-AwesomeOscillator)
-- [Indicator-Mom.md](Indicator-Mom)
-- [Indicator-Cmo.md](Indicator-Cmo)
-- [Indicator-Tsi.md](Indicator-Tsi)
-- [Indicator-Pmo.md](Indicator-Pmo)
-- [Indicator-StochRsi.md](Indicator-StochRsi)
-- [Indicator-UltimateOscillator.md](Indicator-UltimateOscillator)
+- [Indicator-Rsi](Indicator-Rsi)
+- [Indicator-Stochastic](Indicator-Stochastic)
+- [Indicator-Cci](Indicator-Cci)
+- [Indicator-Roc](Indicator-Roc)
+- [Indicator-WilliamsR](Indicator-WilliamsR)
+- [Indicator-Mfi](Indicator-Mfi)
+- [Indicator-AwesomeOscillator](Indicator-AwesomeOscillator)
+- [Indicator-Mom](Indicator-Mom)
+- [Indicator-Cmo](Indicator-Cmo)
+- [Indicator-Tsi](Indicator-Tsi)
+- [Indicator-Pmo](Indicator-Pmo)
+- [Indicator-StochRsi](Indicator-StochRsi)
+- [Indicator-UltimateOscillator](Indicator-UltimateOscillator)
 
 **Trend & Directional** — is there a trend, and which way?
 
-- [Indicator-MacdIndicator.md](Indicator-MacdIndicator)
-- [Indicator-Adx.md](Indicator-Adx)
-- [Indicator-Aroon.md](Indicator-Aroon)
-- [Indicator-Trix.md](Indicator-Trix)
-- [Indicator-AroonOscillator.md](Indicator-AroonOscillator)
-- [Indicator-Vortex.md](Indicator-Vortex)
-- [Indicator-MassIndex.md](Indicator-MassIndex)
-- [Indicator-ChoppinessIndex.md](Indicator-ChoppinessIndex)
-- [Indicator-VerticalHorizontalFilter.md](Indicator-VerticalHorizontalFilter)
+- [Indicator-MacdIndicator](Indicator-MacdIndicator)
+- [Indicator-Adx](Indicator-Adx)
+- [Indicator-Aroon](Indicator-Aroon)
+- [Indicator-Trix](Indicator-Trix)
+- [Indicator-AroonOscillator](Indicator-AroonOscillator)
+- [Indicator-Vortex](Indicator-Vortex)
+- [Indicator-MassIndex](Indicator-MassIndex)
+- [Indicator-ChoppinessIndex](Indicator-ChoppinessIndex)
+- [Indicator-VerticalHorizontalFilter](Indicator-VerticalHorizontalFilter)
 
 **Price Oscillators** — difference-of-averages momentum around zero.
 
-- [Indicator-Ppo.md](Indicator-Ppo)
-- [Indicator-Dpo.md](Indicator-Dpo)
-- [Indicator-Coppock.md](Indicator-Coppock)
-- [Indicator-AcceleratorOscillator.md](Indicator-AcceleratorOscillator)
-- [Indicator-BalanceOfPower.md](Indicator-BalanceOfPower)
+- [Indicator-Ppo](Indicator-Ppo)
+- [Indicator-Dpo](Indicator-Dpo)
+- [Indicator-Coppock](Indicator-Coppock)
+- [Indicator-AcceleratorOscillator](Indicator-AcceleratorOscillator)
+- [Indicator-BalanceOfPower](Indicator-BalanceOfPower)
 
 **Volatility & Bands** — dispersion measures and price envelopes.
 
-- [Indicator-Atr.md](Indicator-Atr)
-- [Indicator-BollingerBands.md](Indicator-BollingerBands)
-- [Indicator-Keltner.md](Indicator-Keltner)
-- [Indicator-Donchian.md](Indicator-Donchian)
-- [Indicator-Natr.md](Indicator-Natr)
-- [Indicator-StdDev.md](Indicator-StdDev)
-- [Indicator-UlcerIndex.md](Indicator-UlcerIndex)
-- [Indicator-HistoricalVolatility.md](Indicator-HistoricalVolatility)
-- [Indicator-BollingerBandwidth.md](Indicator-BollingerBandwidth)
-- [Indicator-PercentB.md](Indicator-PercentB)
-- [Indicator-TrueRange.md](Indicator-TrueRange)
-- [Indicator-ChaikinVolatility.md](Indicator-ChaikinVolatility)
+- [Indicator-Atr](Indicator-Atr)
+- [Indicator-BollingerBands](Indicator-BollingerBands)
+- [Indicator-Keltner](Indicator-Keltner)
+- [Indicator-Donchian](Indicator-Donchian)
+- [Indicator-Natr](Indicator-Natr)
+- [Indicator-StdDev](Indicator-StdDev)
+- [Indicator-UlcerIndex](Indicator-UlcerIndex)
+- [Indicator-HistoricalVolatility](Indicator-HistoricalVolatility)
+- [Indicator-BollingerBandwidth](Indicator-BollingerBandwidth)
+- [Indicator-PercentB](Indicator-PercentB)
+- [Indicator-TrueRange](Indicator-TrueRange)
+- [Indicator-ChaikinVolatility](Indicator-ChaikinVolatility)
 
 **Trailing Stops** — ATR-driven stop-loss trackers.
 
-- [Indicator-Psar.md](Indicator-Psar)
-- [Indicator-SuperTrend.md](Indicator-SuperTrend)
-- [Indicator-ChandelierExit.md](Indicator-ChandelierExit)
-- [Indicator-ChandeKrollStop.md](Indicator-ChandeKrollStop)
-- [Indicator-AtrTrailingStop.md](Indicator-AtrTrailingStop)
+- [Indicator-Psar](Indicator-Psar)
+- [Indicator-SuperTrend](Indicator-SuperTrend)
+- [Indicator-ChandelierExit](Indicator-ChandelierExit)
+- [Indicator-ChandeKrollStop](Indicator-ChandeKrollStop)
+- [Indicator-AtrTrailingStop](Indicator-AtrTrailingStop)
 
 **Volume** — price moves weighted or confirmed by traded volume.
 
-- [Indicator-Obv.md](Indicator-Obv)
-- [Indicator-Vwap.md](Indicator-Vwap)
-- [Indicator-Adl.md](Indicator-Adl)
-- [Indicator-VolumePriceTrend.md](Indicator-VolumePriceTrend)
-- [Indicator-ChaikinMoneyFlow.md](Indicator-ChaikinMoneyFlow)
-- [Indicator-ChaikinOscillator.md](Indicator-ChaikinOscillator)
-- [Indicator-ForceIndex.md](Indicator-ForceIndex)
-- [Indicator-EaseOfMovement.md](Indicator-EaseOfMovement)
+- [Indicator-Obv](Indicator-Obv)
+- [Indicator-Vwap](Indicator-Vwap)
+- [Indicator-Adl](Indicator-Adl)
+- [Indicator-VolumePriceTrend](Indicator-VolumePriceTrend)
+- [Indicator-ChaikinMoneyFlow](Indicator-ChaikinMoneyFlow)
+- [Indicator-ChaikinOscillator](Indicator-ChaikinOscillator)
+- [Indicator-ForceIndex](Indicator-ForceIndex)
+- [Indicator-EaseOfMovement](Indicator-EaseOfMovement)
 
 **Price Statistics** — per-bar transforms and rolling regressions.
 
-- [Indicator-TypicalPrice.md](Indicator-TypicalPrice)
-- [Indicator-MedianPrice.md](Indicator-MedianPrice)
-- [Indicator-WeightedClose.md](Indicator-WeightedClose)
-- [Indicator-LinearRegression.md](Indicator-LinearRegression)
-- [Indicator-LinRegSlope.md](Indicator-LinRegSlope)
-- [Indicator-ZScore.md](Indicator-ZScore)
-- [Indicator-LinRegAngle.md](Indicator-LinRegAngle)
+- [Indicator-TypicalPrice](Indicator-TypicalPrice)
+- [Indicator-MedianPrice](Indicator-MedianPrice)
+- [Indicator-WeightedClose](Indicator-WeightedClose)
+- [Indicator-LinearRegression](Indicator-LinearRegression)
+- [Indicator-LinRegSlope](Indicator-LinRegSlope)
+- [Indicator-ZScore](Indicator-ZScore)
+- [Indicator-LinRegAngle](Indicator-LinRegAngle)
 
 ## See also
 

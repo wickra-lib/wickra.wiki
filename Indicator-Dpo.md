@@ -154,8 +154,8 @@ The Detrended Price Oscillator is a standard cycle-analysis study; the
 
 ## See also
 
-- [Indicator-Sma.md](Indicator-Sma) — the moving average DPO
+- [Indicator-Sma](Indicator-Sma) — the moving average DPO
   detrends against.
-- [Indicator-Roc.md](Indicator-Roc) — momentum, the indicator DPO is
+- [Indicator-Roc](Indicator-Roc) — momentum, the indicator DPO is
   often confused with.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.

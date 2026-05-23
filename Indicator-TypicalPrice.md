@@ -131,6 +131,6 @@ standard (StockCharts, TA-Lib's `TYPPRICE`).
 
 ## See also
 
-- [Indicator-MedianPrice.md](Indicator-MedianPrice) — `(H + L) / 2`.
-- [Indicator-WeightedClose.md](Indicator-WeightedClose) — `(H + L + 2C) / 4`.
-- [Indicators-Overview.md](Indicators-Overview) — the full taxonomy.
+- [Indicator-MedianPrice](Indicator-MedianPrice) — `(H + L) / 2`.
+- [Indicator-WeightedClose](Indicator-WeightedClose) — `(H + L + 2C) / 4`.
+- [Indicators-Overview](Indicators-Overview) — the full taxonomy.
