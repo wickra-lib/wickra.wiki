@@ -1,6 +1,6 @@
 # Indicators Overview
 
-Wickra ships **71 indicators** organised into **eight families**. Each family
+Wickra ships **78 indicators** organised into **eight families**. Each family
 collects indicators that answer the same kind of question and groups at least
 five of them, so the taxonomy here maps one-to-one onto the
 `docs/wiki/indicators/<family>/` directory layout.
@@ -22,7 +22,7 @@ The eight families:
 
 | # | Family | Count | What it answers |
 |---|--------|-------|-----------------|
-| 1 | [Moving Averages](#moving-averages) | 12 | Where is the smoothed trend line? |
+| 1 | [Moving Averages](#moving-averages) | 19 | Where is the smoothed trend line? |
 | 2 | [Momentum Oscillators](#momentum-oscillators) | 13 | How fast is price changing; is it overbought? |
 | 3 | [Trend & Directional](#trend--directional) | 9 | Is there a trend, and which way? |
 | 4 | [Price Oscillators](#price-oscillators) | 5 | Difference-of-averages momentum around zero. |
@@ -50,6 +50,13 @@ single-output (`f64 → f64`) except `Vwma`, which weights by volume.
 | `Zlema` | EMA of the de-lagged series `2·price − price[lag]`. | `f64` | `f64` | unbounded (price scale) | `period` | `lag + period` | [Indicator-Zlema](Indicator-Zlema) |
 | `T3`    | Tillson's six-EMA cascade recombined with a volume factor `v`. | `f64` | `f64` | unbounded (price scale) | `(period, v=0.7)` (Python) | `6·period − 5` | [Indicator-T3](Indicator-T3) |
 | `Vwma`  | Rolling mean of closes weighted by each bar's volume. | `Candle` | `f64` | unbounded (price scale) | `period` | `period` | [Indicator-Vwma](Indicator-Vwma) |
+| `Alma`  | Gaussian-weighted MA, kernel centred at `offset · (period − 1)`. | `f64` | `f64` | unbounded (price scale) | `(period=9, offset=0.85, sigma=6.0)` | `period` | [Indicator-Alma](Indicator-Alma) |
+| `McGinleyDynamic` | Self-adjusting MA, `MD + (price − MD) / (0.6 · period · (price / MD)⁴)`. | `f64` | `f64` | unbounded (price scale) | `period` (10 in Python) | `period` | [Indicator-McGinleyDynamic](Indicator-McGinleyDynamic) |
+| `Frama` | Ehlers' fractal-dimension-adaptive EMA over close-only window halves. | `f64` | `f64` | unbounded (price scale) | `period=16` (even) | `period` | [Indicator-Frama](Indicator-Frama) |
+| `Vidya` | EMA whose alpha scales with \|CMO(cmo_period)\| / 100. | `f64` | `f64` | unbounded (price scale) | `(period=14, cmo_period=9)` | `cmo_period + 1` | [Indicator-Vidya](Indicator-Vidya) |
+| `Jma`   | Jurik MA — three-stage filter reconstruction. | `f64` | `f64` | unbounded (price scale) | `(period=14, phase=0, power=2)` | `1` | [Indicator-Jma](Indicator-Jma) |
+| `Alligator` | Three `Smma`s of `(high + low) / 2`: Jaw / Teeth / Lips. | `Candle` | `AlligatorOutput` (3) | unbounded (price scale) | `(jaw=13, teeth=8, lips=5)` | `max(jaw, teeth, lips)` | [Indicator-Alligator](Indicator-Alligator) |
+| `Evwma` | Elastic volume-weighted recurrence over a rolling window. | `Candle` | `f64` | unbounded (price scale) | `period` (20 in Python) | `period` | [Indicator-Evwma](Indicator-Evwma) |
 
 ## Momentum Oscillators
 

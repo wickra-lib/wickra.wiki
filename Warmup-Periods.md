@@ -54,6 +54,12 @@ index" in 0-indexed terms is `warmup_period − 1`.
 | `Zlema`         | `Zlema::new(14)`                             | `lag + period` (`lag = (period − 1) / 2`) | 20                      | 20th                     |
 | `T3`            | `T3::new(5, 0.7)`                            | `6 * period - 5`                 | 25                               | 25th                     |
 | `Vwma`          | `Vwma::new(20)`                              | `period`                         | 20                               | 20th                     |
+| `Alma`          | `Alma::new(9, 0.85, 6.0)`                    | `period`                         | 9                                | 9th                      |
+| `McGinleyDynamic` | `McGinleyDynamic::new(10)`                 | `period`                         | 10                               | 10th                     |
+| `Frama`         | `Frama::new(16)`                             | `period`                         | 16                               | 16th                     |
+| `Vidya`         | `Vidya::new(14, 9)`                          | `cmo_period + 1`                 | 10                               | 10th                     |
+| `Jma`           | `Jma::new(14, 0.0, 2)`                       | constant `1`                     | 1                                | 1st                      |
+| `Evwma`         | `Evwma::new(20)`                             | `period`                         | 20                               | 20th                     |
 | `Mom`           | `Mom::new(10)`                               | `period + 1`                     | 11                               | 11th                     |
 | `Cmo`           | `Cmo::new(14)`                               | `period + 1`                     | 15                               | 15th                     |
 | `Tsi`           | `Tsi::new(25, 13)`                           | `long + short`                   | 38                               | 38th                     |
@@ -106,6 +112,7 @@ ready" to "ready" together — there are no rows that have a `signal` but no
 | `Stochastic`      | `Stochastic::new(14, 3)`             | `k_period + d_period - 1`                | 16                               | 16th                     | `k`, `d`                                               |
 | `Adx`             | `Adx::new(14)`                       | `2 * period`                             | 28                               | 28th                     | `plus_di`, `minus_di`, `adx`                           |
 | `Aroon`           | `Aroon::new(14)`                     | `period + 1`                             | 15                               | 15th                     | `up`, `down`                                           |
+| `Alligator`       | `Alligator::new(13, 8, 5)`           | `max(jaw, teeth, lips)`                  | 13                               | 13th                     | `jaw`, `teeth`, `lips`                                 |
 | `Keltner`         | `Keltner::new(20, 10, 2.0)`          | `ema_period.max(atr_period)`             | 20                               | 20th                     | `upper`, `middle`, `lower`                             |
 | `Donchian`        | `Donchian::new(20)`                  | `period`                                 | 20                               | 20th                     | `upper`, `middle`, `lower`                             |
 | `Vortex`          | `Vortex::new(14)`                    | `period + 1`                             | 15                               | 15th                     | `plus`, `minus`                                        |

@@ -25,15 +25,22 @@
 
 ### Moving Averages
 
+- [Alligator](Indicator-Alligator)
+- [Alma](Indicator-Alma)
 - [Dema](Indicator-Dema)
 - [Ema](Indicator-Ema)
+- [Evwma](Indicator-Evwma)
+- [Frama](Indicator-Frama)
 - [Hma](Indicator-Hma)
+- [Jma](Indicator-Jma)
 - [Kama](Indicator-Kama)
+- [McGinleyDynamic](Indicator-McGinleyDynamic)
 - [Sma](Indicator-Sma)
 - [Smma](Indicator-Smma)
 - [T3](Indicator-T3)
 - [Tema](Indicator-Tema)
 - [Trima](Indicator-Trima)
+- [Vidya](Indicator-Vidya)
 - [Vwma](Indicator-Vwma)
 - [Wma](Indicator-Wma)
 - [Zlema](Indicator-Zlema)
