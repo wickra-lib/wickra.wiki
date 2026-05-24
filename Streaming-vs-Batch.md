@@ -117,20 +117,20 @@ The numbers below are reproduced from the project README, where
 
 ### Batch — single full pass over a 20 000-bar series
 
-| Indicator           | Wickra              | finta                       | talipp                        |
+| Indicator           | **★&nbsp;Wickra**   | finta                       | talipp                        |
 |---------------------|---------------------|-----------------------------|-------------------------------|
-| SMA(20)             | **95.6 µs**         | 343.5 µs (3.6× slower)      | 7 640.6 µs (79.9× slower)     |
-| EMA(20)             | **64.6 µs**         | 223.1 µs (3.5× slower)      | 12 160.9 µs (188.2× slower)   |
-| RSI(14)             | **126.2 µs**        | 1 107.1 µs (8.8× slower)    | 15 792.2 µs (125.1× slower)   |
-| MACD(12, 26, 9)     | **119.0 µs**        | 531.8 µs (4.5× slower)      | 49 788.1 µs (418.2× slower)   |
-| Bollinger(20, 2.0)  | **105.3 µs**        | 812.0 µs (7.7× slower)      | 130 938.3 µs (1 243.7× slower)|
-| ATR(14)             | **123.5 µs**        | 5 144.8 µs (41.7× slower)   | 28 816.0 µs (233.4× slower)   |
+| SMA(20)             | **95.6 µs ★**       | 343.5 µs (3.6× slower)      | 7 640.6 µs (79.9× slower)     |
+| EMA(20)             | **64.6 µs ★**       | 223.1 µs (3.5× slower)      | 12 160.9 µs (188.2× slower)   |
+| RSI(14)             | **126.2 µs ★**      | 1 107.1 µs (8.8× slower)    | 15 792.2 µs (125.1× slower)   |
+| MACD(12, 26, 9)     | **119.0 µs ★**      | 531.8 µs (4.5× slower)      | 49 788.1 µs (418.2× slower)   |
+| Bollinger(20, 2.0)  | **105.3 µs ★**      | 812.0 µs (7.7× slower)      | 130 938.3 µs (1 243.7× slower)|
+| ATR(14)             | **123.5 µs ★**      | 5 144.8 µs (41.7× slower)   | 28 816.0 µs (233.4× slower)   |
 
 ### Streaming — per-tick latency after seeding with 5 000 historical bars
 
-| Indicator | Wickra (per tick)   | talipp (per tick)         |
-|-----------|---------------------|---------------------------|
-| RSI(14)   | **0.119 µs**        | 1.644 µs (13.8× slower)   |
+| Indicator | **★&nbsp;Wickra (per tick)** | talipp (per tick)         |
+|-----------|------------------------------|---------------------------|
+| RSI(14)   | **0.119 µs ★**               | 1.644 µs (13.8× slower)   |
 
 The streaming gap widens linearly with how much history a batch-only library
 has to recompute on every new tick; the table above is the gap at a 5 000-bar
