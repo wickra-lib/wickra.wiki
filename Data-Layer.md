@@ -153,8 +153,8 @@ deliberately closed stream is not reused.
 ### Custom endpoint and timing (`BinanceConfig`)
 
 Since `wickra-data@0.2.5`, the connector accepts a `BinanceConfig` so you can
-point it at a different endpoint — Binance Testnet is the common case — or
-shrink the read timeout / reconnect timings for an integration test:
+point it at a different endpoint (Binance Testnet is the common case) or
+tune the read-timeout / reconnect timings to suit your environment:
 
 ```rust
 use std::time::Duration;
