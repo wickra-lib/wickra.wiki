@@ -66,6 +66,12 @@ index" in 0-indexed terms is `warmup_period − 1`.
 | `Pmo`           | `Pmo::new(35, 20)`                           | constant `2`                     | 2                                | 2nd                      |
 | `StochRsi`      | `StochRsi::new(14, 14)`                      | `rsi_period + stoch_period`      | 28                               | 28th                     |
 | `UltimateOscillator` | `UltimateOscillator::new(7, 14, 28)`    | `max(short, mid, long) + 1`      | 29                               | 29th                     |
+| `Rvi`           | `Rvi::new(10)`                               | `period`                         | 10                               | 10th                     |
+| `Pgo`           | `Pgo::new(14)`                               | `period`                         | 14                               | 14th                     |
+| `Smi`           | `Smi::new(5, 3, 3)`                          | `period + d_period + d2_period − 2` | 9                             | 9th                      |
+| `LaguerreRsi`   | `LaguerreRsi::new(0.5)`                      | constant `1`                     | 1                                | 1st                      |
+| `ConnorsRsi`    | `ConnorsRsi::new(3, 2, 100)`                 | `max(period_rsi+1, period_streak+2, period_rank+1)` | 101            | 101st                    |
+| `Inertia`       | `Inertia::new(14, 20)`                       | `rvi_period + linreg_period − 1` | 33                               | 33rd                     |
 | `Ppo`           | `Ppo::new(12, 26)`                           | `slow`                           | 26                               | 26th                     |
 | `Dpo`           | `Dpo::new(20)`                               | `max(period, period / 2 + 2)`    | 20                               | 20th                     |
 | `Coppock`       | `Coppock::new(14, 11, 10)`                   | `max(roc_long, roc_short) + wma_period` | 24                        | 24th                     |
@@ -112,6 +118,7 @@ ready" to "ready" together — there are no rows that have a `signal` but no
 | `Stochastic`      | `Stochastic::new(14, 3)`             | `k_period + d_period - 1`                | 16                               | 16th                     | `k`, `d`                                               |
 | `Adx`             | `Adx::new(14)`                       | `2 * period`                             | 28                               | 28th                     | `plus_di`, `minus_di`, `adx`                           |
 | `Aroon`           | `Aroon::new(14)`                     | `period + 1`                             | 15                               | 15th                     | `up`, `down`                                           |
+| `Kst`             | `Kst::classic()`                     | longest `roc_i + sma_i` + `signal − 1`   | 53                               | 53rd                     | `kst`, `signal`                                        |
 | `Alligator`       | `Alligator::new(13, 8, 5)`           | `max(jaw, teeth, lips)`                  | 13                               | 13th                     | `jaw`, `teeth`, `lips`                                 |
 | `Keltner`         | `Keltner::new(20, 10, 2.0)`          | `ema_period.max(atr_period)`             | 20                               | 20th                     | `upper`, `middle`, `lower`                             |
 | `Donchian`        | `Donchian::new(20)`                  | `period`                                 | 20                               | 20th                     | `upper`, `middle`, `lower`                             |

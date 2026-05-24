@@ -1,6 +1,6 @@
 # Indicators Overview
 
-Wickra ships **78 indicators** organised into **eight families**. Each family
+Wickra ships **85 indicators** organised into **eight families**. Each family
 collects indicators that answer the same kind of question and groups at least
 five of them, so the taxonomy here maps one-to-one onto the
 `docs/wiki/indicators/<family>/` directory layout.
@@ -23,7 +23,7 @@ The eight families:
 | # | Family | Count | What it answers |
 |---|--------|-------|-----------------|
 | 1 | [Moving Averages](#moving-averages) | 19 | Where is the smoothed trend line? |
-| 2 | [Momentum Oscillators](#momentum-oscillators) | 13 | How fast is price changing; is it overbought? |
+| 2 | [Momentum Oscillators](#momentum-oscillators) | 20 | How fast is price changing; is it overbought? |
 | 3 | [Trend & Directional](#trend--directional) | 9 | Is there a trend, and which way? |
 | 4 | [Price Oscillators](#price-oscillators) | 5 | Difference-of-averages momentum around zero. |
 | 5 | [Volatility & Bands](#volatility--bands) | 12 | How wide is the range; where are the envelopes? |
@@ -78,6 +78,13 @@ Measure the *rate* of price change. Several are bounded by construction
 | `Pmo`        | DecisionPoint Price Momentum Oscillator; doubly-smoothed ROC. | `f64` | `f64` | unbounded around zero | `(smoothing1=35, smoothing2=20)` (Python) | `2` | [Indicator-Pmo](Indicator-Pmo) |
 | `StochRsi`   | Stochastic Oscillator applied to the RSI series. | `f64` | `f64` | `[0, 100]` | `(rsi_period=14, stoch_period=14)` (Python) | `rsi_period + stoch_period` | [Indicator-StochRsi](Indicator-StochRsi) |
 | `UltimateOscillator` | Larry Williams' weighted three-timeframe buying-pressure oscillator. | `Candle` | `f64` | `[0, 100]` | `(short=7, mid=14, long=28)` (Python) | `max(short,mid,long) + 1` | [Indicator-UltimateOscillator](Indicator-UltimateOscillator) |
+| `Rvi`        | `SMA(close − open, period) / SMA(high − low, period)`. | `Candle` | `f64` | unbounded (typically `(−1, 1)`) | `period = 10` (Python) | `period` | [Indicator-Rvi](Indicator-Rvi) |
+| `Pgo`        | `(close − SMA(close, period)) / EMA(TR, period)`. | `Candle` | `f64` | unbounded | `period = 14` (Python) | `period` | [Indicator-Pgo](Indicator-Pgo) |
+| `Kst`        | Pring's `1·RCMA_1 + 2·RCMA_2 + 3·RCMA_3 + 4·RCMA_4`, plus SMA signal. | `f64` | `(kst, signal)` | unbounded | 9 periods, see deep-dive | longest `roc_i + sma_i` + `signal − 1` | [Indicator-Kst](Indicator-Kst) |
+| `Smi`        | Blau's doubly-EMA-smoothed close-vs-range displacement. | `Candle` | `f64` | `[−100, 100]` | `(period=5, d=3, d2=3)` | `period + d + d2 − 2` | [Indicator-Smi](Indicator-Smi) |
+| `LaguerreRsi` | Ehlers' 4-stage Laguerre filter with RSI up/down accumulator. | `f64` | `f64` | `[0, 100]` (clamped) | `gamma = 0.5` | `1` | [Indicator-LaguerreRSI](Indicator-LaguerreRSI) |
+| `ConnorsRsi` | Average of `RSI(close)`, `RSI(streak)`, percentile-rank of returns. | `f64` | `f64` | `[0, 100]` | `(3, 2, 100)` | `max(period_rsi+1, period_streak+2, period_rank+1)` | [Indicator-ConnorsRSI](Indicator-ConnorsRSI) |
+| `Inertia`    | `LinearRegression(RVI(rvi_period), linreg_period)`. | `Candle` | `f64` | unbounded | `(rvi=14, linreg=20)` | `rvi_period + linreg_period − 1` | [Indicator-Inertia](Indicator-Inertia) |
 
 ## Trend & Directional
 
