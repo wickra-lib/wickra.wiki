@@ -125,7 +125,7 @@ With the `live-binance` feature enabled, `BinanceKlineStream` connects to the
 Binance Spot WebSocket and yields closed klines as candles.
 
 ```toml
-wickra-data = { version = "0.1", features = ["live-binance"] }
+wickra-data = { version = "0.2", features = ["live-binance"] }
 ```
 
 ```rust
@@ -149,6 +149,40 @@ The stream is resilient: it reconnects with exponential backoff after a
 dropped connection, skips non-kline frames (subscription acks, heartbeats),
 applies a read timeout and message-size limits, and tracks a closed flag so a
 deliberately closed stream is not reused.
+
+### Custom endpoint and timing (`BinanceConfig`)
+
+Since `wickra-data@0.2.5`, the connector accepts a `BinanceConfig` so you can
+point it at a different endpoint — Binance Testnet is the common case — or
+shrink the read timeout / reconnect timings for an integration test:
+
+```rust
+use std::time::Duration;
+use wickra_data::live::binance::{
+    BinanceConfig, BinanceKlineStream, Interval,
+};
+
+let cfg = BinanceConfig {
+    base_url: "wss://testnet.binance.vision".to_string(),
+    read_timeout: Duration::from_secs(60),
+    ..BinanceConfig::default()
+};
+
+let mut stream = BinanceKlineStream::connect_with_config(
+    &["BTCUSDT".into()],
+    Interval::OneMinute,
+    cfg,
+)
+.await?;
+```
+
+`BinanceConfig` exposes the base URL (no path — the combined-stream path is
+appended internally), the read timeout, the initial / capped reconnect
+backoff, the maximum reconnect attempts, and the inbound message / frame
+size caps. `connect()` is now a thin wrapper around
+`connect_with_config(symbols, interval, BinanceConfig::default())`, so the
+defaults still target the public Binance Spot endpoint and the previous
+production timings — no migration is needed for existing callers.
 
 A runnable example lives at `examples/rust/src/bin/live_binance.rs`:
 

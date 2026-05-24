@@ -26,12 +26,12 @@ open an issue on GitHub to discuss a separate license.
 
 | Registry  | Package        | Version |
 |-----------|----------------|---------|
-| crates.io | `wickra`       | 0.2.1   |
-| crates.io | `wickra-core`  | 0.2.1   |
-| crates.io | `wickra-data`  | 0.2.1   |
-| PyPI      | `wickra`       | 0.2.1   |
-| npm       | `wickra`       | 0.2.1   |
-| npm       | `wickra-wasm`  | 0.2.1   |
+| crates.io | `wickra`       | 0.2.5   |
+| crates.io | `wickra-core`  | 0.2.5   |
+| crates.io | `wickra-data`  | 0.2.5   |
+| PyPI      | `wickra`       | 0.2.5   |
+| npm       | `wickra`       | 0.2.5   |
+| npm       | `wickra-wasm`  | 0.2.5   |
 
 Release notes and tagged builds:
 <https://github.com/kingchenc/wickra/releases>.
