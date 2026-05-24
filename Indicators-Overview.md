@@ -1,6 +1,6 @@
 # Indicators Overview
 
-Wickra ships **101 indicators** organised into **nine families**. Each family
+Wickra ships **105 indicators** organised into **nine families**. Each family
 collects indicators that answer the same kind of question and groups at least
 five of them, so the taxonomy here maps one-to-one onto the
 `docs/wiki/indicators/<family>/` directory layout.
@@ -24,7 +24,7 @@ The nine families:
 |---|--------|-------|-----------------|
 | 1 | [Moving Averages](#moving-averages) | 19 | Where is the smoothed trend line? |
 | 2 | [Momentum Oscillators](#momentum-oscillators) | 20 | How fast is price changing; is it overbought? |
-| 3 | [Trend & Directional](#trend--directional) | 9 | Is there a trend, and which way? |
+| 3 | [Trend & Directional](#trend--directional) | 13 | Is there a trend, and which way? |
 | 4 | [Price Oscillators](#price-oscillators) | 5 | Difference-of-averages momentum around zero. |
 | 5 | [Volatility & Bands](#volatility--bands) | 17 | How wide is the range; where are the envelopes? |
 | 6 | [Bands & Channels](#bands--channels) | 11 | Price-envelope overlays beyond the volatility staples. |
@@ -96,10 +96,14 @@ crossover packages and trend-versus-range filters.
 |-----------|-----------|-------|--------|-------|----------|--------|-----------|
 | `MacdIndicator` | `EMA(fast) − EMA(slow)` plus a signal EMA and the histogram. | `f64` | `(macd, signal, histogram)` | unbounded around zero | `(fast=12, slow=26, signal=9)` (Python) | `slow + signal − 1` | [Indicator-MacdIndicator](Indicator-MacdIndicator) |
 | `Adx`     | Wilder's directional system: `+DI`, `−DI` and the `ADX` strength index. | `Candle` | `(plus_di, minus_di, adx)` | each in `[0, 100]` | `period = 14` (Python) | `2·period` | [Indicator-Adx](Indicator-Adx) |
+| `Adxr`    | Wilder's ADX-rating: average of `ADX_t` and `ADX_{t − (period − 1)}`. | `Candle` | `f64` | `[0, 100]` | `period = 14` (Python) | `3·period − 1` | [Indicator-Adxr](Indicator-Adxr) |
 | `Aroon`   | Bars-since-high and bars-since-low scaled to `[0, 100]`. | `Candle` | `(up, down)` | each in `[0, 100]` | `period = 14` (Python) | `period + 1` | [Indicator-Aroon](Indicator-Aroon) |
 | `Trix`    | Rate of change of a triple-smoothed EMA, `× 10000`. | `f64` | `f64` | unbounded around zero | `period = 15` (Python) | `3·period − 1` | [Indicator-Trix](Indicator-Trix) |
 | `AroonOscillator` | `AroonUp − AroonDown`; the two Aroon lines as one gauge. | `Candle` | `f64` | `[−100, 100]` | `period = 14` (Python) | `period + 1` | [Indicator-AroonOscillator](Indicator-AroonOscillator) |
 | `Vortex`  | Vortex Indicator `VI+` / `VI−`; crossings mark trend onset. | `Candle` | `(plus, minus)` | each `>= 0` | `period = 14` (Python) | `period + 1` | [Indicator-Vortex](Indicator-Vortex) |
+| `Rwi`     | Poulos' Random Walk Index: actual displacement vs `ATR_i · sqrt(i)`. | `Candle` | `(high, low)` | each `>= 0` | `period = 14` (Python) | `period` | [Indicator-Rwi](Indicator-Rwi) |
+| `Tii`     | Share of recent SMA-deviations that are positive, scaled to `[0, 100]`. | `f64` | `f64` | `[0, 100]` | `(sma_period=60, dev_period=30)` (Python) | `sma_period + dev_period − 1` | [Indicator-Tii](Indicator-Tii) |
+| `WaveTrend` | LazyBear: 3-stage EMA cascade through the typical-price channel index. | `Candle` | `(wt1, wt2)` | typically `[-100, +100]` | `(channel=10, average=21, signal=4)` (Python) | `2·channel + average + signal − 3` | [Indicator-WaveTrend](Indicator-WaveTrend) |
 | `MassIndex` | Dorsey's range-expansion sum of the EMA-of-range ratio. | `Candle` | `f64` | `> 0` | `(ema_period=9, sum_period=25)` (Python) | `2·ema_period + sum_period − 2` | [Indicator-MassIndex](Indicator-MassIndex) |
 | `ChoppinessIndex` | Summed true range over the high-low span, log-scaled. | `Candle` | `f64` | `[0, 100]` | `period = 14` (Python) | `period` | [Indicator-ChoppinessIndex](Indicator-ChoppinessIndex) |
 | `VerticalHorizontalFilter` | Net price move divided by total move over `period`. | `f64` | `f64` | `[0, 1]` | `period = 28` (Python) | `period + 1` | [Indicator-VerticalHorizontalFilter](Indicator-VerticalHorizontalFilter) |

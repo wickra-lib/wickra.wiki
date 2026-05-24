@@ -80,14 +80,18 @@
 ### Trend & Directional
 
 - [Adx](Indicator-Adx)
+- [Adxr](Indicator-Adxr)
 - [Aroon](Indicator-Aroon)
 - [AroonOscillator](Indicator-AroonOscillator)
 - [ChoppinessIndex](Indicator-ChoppinessIndex)
 - [MacdIndicator](Indicator-MacdIndicator)
 - [MassIndex](Indicator-MassIndex)
+- [Rwi](Indicator-Rwi)
+- [Tii](Indicator-Tii)
 - [Trix](Indicator-Trix)
 - [VerticalHorizontalFilter](Indicator-VerticalHorizontalFilter)
 - [Vortex](Indicator-Vortex)
+- [WaveTrend](Indicator-WaveTrend)
 
 ### Price Oscillators
 

@@ -108,6 +108,8 @@ index" in 0-indexed terms is `warmup_period − 1`.
 | `GarmanKlassVolatility` | `GarmanKlassVolatility::new(20, 252)` | `period`                        | 20                               | 20th                     |
 | `RogersSatchellVolatility` | `RogersSatchellVolatility::new(20, 252)` | `period`                  | 20                               | 20th                     |
 | `YangZhangVolatility` | `YangZhangVolatility::new(20, 252)`    | `period + 1`                     | 21                               | 21st                     |
+| `Adxr`          | `Adxr::new(14)`                              | `3 * period - 1`                 | 41                               | 41st                     |
+| `Tii`           | `Tii::new(60, 30)`                           | `sma_period + dev_period - 1`    | 89                               | 89th                     |
 
 ### Family 05: Bands & Channels (scalar input, scalar projection)
 
@@ -157,6 +159,8 @@ ready" to "ready" together — there are no rows that have a `signal` but no
 | `TtmSqueeze`      | `TtmSqueeze::new(20, 2.0, 1.5)`      | `period`                                 | 20                               | 20th                     | `squeeze`, `momentum`                                  |
 | `FractalChaosBands` | `FractalChaosBands::new(2)`         | `2k + 1` + first fractal of each kind    | ≥ 5                              | first bar with both fractals confirmed | `upper`, `lower`                          |
 | `VwapStdDevBands` | `VwapStdDevBands::new(2.0)`          | first bar with non-zero volume           | 1                                | 1st                      | `upper`, `middle`, `lower`, `stddev`                   |
+| `Rwi`             | `Rwi::new(14)`                       | `period`                                 | 14                               | 14th                     | `high`, `low`                                          |
+| `WaveTrend`       | `WaveTrend::classic()`               | `2 * channel + average + signal - 3`     | 42                               | 42nd                     | `wt1`, `wt2`                                           |
 
 ## "Off-by-one" cases worth memorising
 
