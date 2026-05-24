@@ -1,6 +1,6 @@
 # Indicators Overview
 
-Wickra ships **85 indicators** organised into **eight families**. Each family
+Wickra ships **90 indicators** organised into **eight families**. Each family
 collects indicators that answer the same kind of question and groups at least
 five of them, so the taxonomy here maps one-to-one onto the
 `docs/wiki/indicators/<family>/` directory layout.
@@ -26,7 +26,7 @@ The eight families:
 | 2 | [Momentum Oscillators](#momentum-oscillators) | 20 | How fast is price changing; is it overbought? |
 | 3 | [Trend & Directional](#trend--directional) | 9 | Is there a trend, and which way? |
 | 4 | [Price Oscillators](#price-oscillators) | 5 | Difference-of-averages momentum around zero. |
-| 5 | [Volatility & Bands](#volatility--bands) | 12 | How wide is the range; where are the envelopes? |
+| 5 | [Volatility & Bands](#volatility--bands) | 17 | How wide is the range; where are the envelopes? |
 | 6 | [Trailing Stops](#trailing-stops) | 5 | Where is the stop-loss for this trend? |
 | 7 | [Volume](#volume) | 8 | Is volume confirming the move? |
 | 8 | [Price Statistics](#price-statistics) | 7 | Per-bar price transforms and rolling regressions. |
@@ -134,6 +134,11 @@ around price.
 | `PercentB` | `(price − lower) / (upper − lower)`; price position in the bands. | `f64` | `f64` | unbounded (`0`–`1` inside) | `(period=20, multiplier=2.0)` (Python) | `period` | [Indicator-PercentB](Indicator-PercentB) |
 | `TrueRange` | `max(H−L, |H−prevC|, |L−prevC|)`; raw single-bar volatility. | `Candle` | `f64` | `[0, ∞)` (price scale) | (no parameters) | `1` | [Indicator-TrueRange](Indicator-TrueRange) |
 | `ChaikinVolatility` | Rate of change of an EMA-smoothed high-low spread. | `Candle` | `f64` | unbounded around zero (percent) | `(ema_period=10, roc_period=10)` (Python) | `ema_period + roc_period` | [Indicator-ChaikinVolatility](Indicator-ChaikinVolatility) |
+| `RVIVolatility` | RSI-shaped volatility *direction* gauge built on rolling stddev. | `f64` | `f64` | `[0, 100]` | `period = 10` (Python) | `2·period − 1` | [Indicator-RviVolatility](Indicator-RviVolatility) |
+| `ParkinsonVolatility` | High-low realised vol; ~5× more efficient than C2C stddev. | `Candle` | `f64` | `[0, ∞)` (annualised percent) | `(period=20, trading_periods=252)` (Python) | `period` | [Indicator-ParkinsonVolatility](Indicator-ParkinsonVolatility) |
+| `GarmanKlassVolatility` | OHLC realised vol; ~7.4× efficient, biased under drift. | `Candle` | `f64` | `[0, ∞)` (annualised percent) | `(period=20, trading_periods=252)` (Python) | `period` | [Indicator-GarmanKlassVolatility](Indicator-GarmanKlassVolatility) |
+| `RogersSatchellVolatility` | Drift-free OHLC realised vol; exact under arbitrary Brownian drift. | `Candle` | `f64` | `[0, ∞)` (annualised percent) | `(period=20, trading_periods=252)` (Python) | `period` | [Indicator-RogersSatchellVolatility](Indicator-RogersSatchellVolatility) |
+| `YangZhangVolatility` | Drift- and gap-robust OHLC blend of overnight, open-close and Rogers-Satchell. | `Candle` | `f64` | `[0, ∞)` (annualised percent) | `(period=20, trading_periods=252)` (Python) | `period + 1` | [Indicator-YangZhangVolatility](Indicator-YangZhangVolatility) |
 
 ## Trailing Stops
 

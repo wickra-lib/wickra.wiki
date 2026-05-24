@@ -103,6 +103,11 @@ index" in 0-indexed terms is `warmup_period − 1`.
 | `ChaikinVolatility` | `ChaikinVolatility::new(10, 10)`         | `ema_period + roc_period`        | 20                               | 20th                     |
 | `ZScore`        | `ZScore::new(20)`                            | `period`                         | 20                               | 20th                     |
 | `LinRegAngle`   | `LinRegAngle::new(14)`                       | `period`                         | 14                               | 14th                     |
+| `RviVolatility` | `RviVolatility::new(10)`                     | `2 * period - 1`                 | 19                               | 19th                     |
+| `ParkinsonVolatility` | `ParkinsonVolatility::new(20, 252)`    | `period`                         | 20                               | 20th                     |
+| `GarmanKlassVolatility` | `GarmanKlassVolatility::new(20, 252)` | `period`                        | 20                               | 20th                     |
+| `RogersSatchellVolatility` | `RogersSatchellVolatility::new(20, 252)` | `period`                  | 20                               | 20th                     |
+| `YangZhangVolatility` | `YangZhangVolatility::new(20, 252)`    | `period + 1`                     | 21                               | 21st                     |
 
 ## Multi-output indicators
 

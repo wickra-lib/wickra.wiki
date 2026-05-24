@@ -7,7 +7,7 @@ Node.js, WebAssembly, and Rust itself. The same `update` call you write inside
 a live trading loop also drives the historical backtest of that same
 strategy — there is no second code path that drifts behind the streaming one.
 
-The project ships 71 indicators across eight families — moving averages,
+The project ships 90 indicators across eight families — moving averages,
 momentum oscillators, trend & directional, price oscillators, volatility &
 bands, trailing stops, volume, and price statistics — plus a small set of
 supporting types (`Candle`, `Tick`, `Chain`). The Rust core forbids `unsafe`,

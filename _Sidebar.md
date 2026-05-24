@@ -104,13 +104,18 @@
 - [BollingerBandwidth](Indicator-BollingerBandwidth)
 - [ChaikinVolatility](Indicator-ChaikinVolatility)
 - [Donchian](Indicator-Donchian)
+- [GarmanKlassVolatility](Indicator-GarmanKlassVolatility)
 - [HistoricalVolatility](Indicator-HistoricalVolatility)
 - [Keltner](Indicator-Keltner)
 - [Natr](Indicator-Natr)
+- [ParkinsonVolatility](Indicator-ParkinsonVolatility)
 - [PercentB](Indicator-PercentB)
+- [RogersSatchellVolatility](Indicator-RogersSatchellVolatility)
+- [RviVolatility](Indicator-RviVolatility)
 - [StdDev](Indicator-StdDev)
 - [TrueRange](Indicator-TrueRange)
 - [UlcerIndex](Indicator-UlcerIndex)
+- [YangZhangVolatility](Indicator-YangZhangVolatility)
 
 ### Trailing Stops
 
