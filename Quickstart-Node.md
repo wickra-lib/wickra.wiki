@@ -10,16 +10,16 @@ slow JS reimplementation.
 npm install wickra
 ```
 
-> **Windows install (0.2.1+).** Earlier patch releases were blocked on
-> Windows x64 because the platform-specific sub-package
-> `wickra-win32-x64-msvc` was held back by npm's automated spam filter, so
-> `require('wickra')` threw `Error: Cannot find module
-> 'wickra-win32-x64-msvc'` after a successful `npm install`. npm Support
-> released the name on 2026-05-22; 0.2.1 is the first version in which
-> Windows x64 installs cleanly end-to-end (version numbers `0.1.1`–`0.1.4`
-> of that sub-package remain burned and cannot be republished — see the
-> npm registry page for `wickra-win32-x64-msvc`). Linux x64, Linux arm64
-> and macOS (x64 + arm64) were unaffected throughout.
+> **Windows install (0.2.1+ x64, 0.2.7+ arm64).** Earlier patch releases
+> were blocked on Windows because the platform-specific sub-packages
+> (`wickra-win32-x64-msvc`, `wickra-win32-arm64-msvc`) were held back by
+> npm's automated spam filter, so `require('wickra')` threw
+> `Error: Cannot find module 'wickra-win32-<arch>-msvc'` after a successful
+> `npm install`. npm Support released the x64 name on 2026-05-22 (first
+> usable from `0.2.1`) and the arm64 name on 2026-05-24 (first usable from
+> `0.2.7`). Burned version numbers cannot be republished — see the npm
+> registry pages for the two sub-packages. Linux x64, Linux arm64 and
+> macOS (x64 + arm64) were unaffected throughout.
 
 ## A first run
 
