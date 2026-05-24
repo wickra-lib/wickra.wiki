@@ -1,6 +1,6 @@
 # Indicators Overview
 
-Wickra ships **90 indicators** organised into **eight families**. Each family
+Wickra ships **101 indicators** organised into **nine families**. Each family
 collects indicators that answer the same kind of question and groups at least
 five of them, so the taxonomy here maps one-to-one onto the
 `docs/wiki/indicators/<family>/` directory layout.
@@ -18,7 +18,7 @@ quotes `warmup_period()` as the indicator reports it — the **exact**
 first-emission index: the first non-`None` output lands on input
 `warmup_period()` (0-indexed `warmup_period() - 1`).
 
-The eight families:
+The nine families:
 
 | # | Family | Count | What it answers |
 |---|--------|-------|-----------------|
@@ -27,9 +27,10 @@ The eight families:
 | 3 | [Trend & Directional](#trend--directional) | 9 | Is there a trend, and which way? |
 | 4 | [Price Oscillators](#price-oscillators) | 5 | Difference-of-averages momentum around zero. |
 | 5 | [Volatility & Bands](#volatility--bands) | 17 | How wide is the range; where are the envelopes? |
-| 6 | [Trailing Stops](#trailing-stops) | 5 | Where is the stop-loss for this trend? |
-| 7 | [Volume](#volume) | 8 | Is volume confirming the move? |
-| 8 | [Price Statistics](#price-statistics) | 7 | Per-bar price transforms and rolling regressions. |
+| 6 | [Bands & Channels](#bands--channels) | 11 | Price-envelope overlays beyond the volatility staples. |
+| 7 | [Trailing Stops](#trailing-stops) | 5 | Where is the stop-loss for this trend? |
+| 8 | [Volume](#volume) | 8 | Is volume confirming the move? |
+| 9 | [Price Statistics](#price-statistics) | 7 | Per-bar price transforms and rolling regressions. |
 
 ## Moving Averages
 
@@ -139,6 +140,27 @@ around price.
 | `GarmanKlassVolatility` | OHLC realised vol; ~7.4× efficient, biased under drift. | `Candle` | `f64` | `[0, ∞)` (annualised percent) | `(period=20, trading_periods=252)` (Python) | `period` | [Indicator-GarmanKlassVolatility](Indicator-GarmanKlassVolatility) |
 | `RogersSatchellVolatility` | Drift-free OHLC realised vol; exact under arbitrary Brownian drift. | `Candle` | `f64` | `[0, ∞)` (annualised percent) | `(period=20, trading_periods=252)` (Python) | `period` | [Indicator-RogersSatchellVolatility](Indicator-RogersSatchellVolatility) |
 | `YangZhangVolatility` | Drift- and gap-robust OHLC blend of overnight, open-close and Rogers-Satchell. | `Candle` | `f64` | `[0, ∞)` (annualised percent) | `(period=20, trading_periods=252)` (Python) | `period + 1` | [Indicator-YangZhangVolatility](Indicator-YangZhangVolatility) |
+
+## Bands & Channels
+
+Price-envelope overlays beyond the volatility-housed Bollinger / Keltner /
+Donchian trio. Eleven additional bands organised by what *drives* their
+width: fixed percent, ATR, range, regression-residual stddev, fractal
+swings, or volume-weighted stddev.
+
+| Indicator | One-liner | Input | Output | Range | Defaults | Warmup | Deep dive |
+|-----------|-----------|-------|--------|-------|----------|--------|-----------|
+| `MaEnvelope` | SMA centerline with fixed-percent envelope. | `f64` | `(upper, middle, lower)` | unbounded (price scale) | `(period=20, percent=0.025)` (Python) | `period` | [Indicator-MaEnvelope](Indicator-MaEnvelope) |
+| `AccelerationBands` | Price Headley's momentum-biased bands; width scales with `(H − L) / (H + L)`. | `Candle` | `(upper, middle, lower)` | unbounded (price scale) | `(period=20, factor=0.001)` (Python) | `period` | [Indicator-AccelerationBands](Indicator-AccelerationBands) |
+| `StarcBands` | Stoller Average Range Channel — `SMA(close) ± k·ATR`. | `Candle` | `(upper, middle, lower)` | unbounded (price scale) | `(sma_period=6, atr_period=15, multiplier=2.0)` (Python) | `max(sma_period, atr_period)` | [Indicator-StarcBands](Indicator-StarcBands) |
+| `AtrBands` | Close-anchored envelope `close ± k·ATR`; stop/target bracket. | `Candle` | `(upper, middle, lower)` | unbounded (price scale) | `(period=14, multiplier=3.0)` (Python) | `period` | [Indicator-AtrBands](Indicator-AtrBands) |
+| `HurstChannel` | SMA centerline wrapped by the rolling high-low range. | `Candle` | `(upper, middle, lower)` | unbounded (price scale) | `(period=10, multiplier=0.5)` (Python) | `period` | [Indicator-HurstChannel](Indicator-HurstChannel) |
+| `LinRegChannel` | OLS endpoint `± k · σ` of regression residuals. | `f64` | `(upper, middle, lower)` | unbounded (price scale) | `(period=20, multiplier=2.0)` (Python) | `period` | [Indicator-LinRegChannel](Indicator-LinRegChannel) |
+| `StandardErrorBands` | OLS endpoint `± k · stderr` (`n − 2` denominator). | `f64` | `(upper, middle, lower)` | unbounded (price scale) | `(period=21, multiplier=2.0)` (Python) | `period` | [Indicator-StandardErrorBands](Indicator-StandardErrorBands) |
+| `DoubleBollinger` | Two concentric Bollinger envelopes (`±k_inner·σ`, `±k_outer·σ`). | `f64` | 5 bands | unbounded (price scale) | `(period=20, k_inner=1.0, k_outer=2.0)` (Python) | `period` | [Indicator-DoubleBollinger](Indicator-DoubleBollinger) |
+| `TtmSqueeze` | BB-inside-KC squeeze flag + detrended-close momentum (LinReg). | `Candle` | `(squeeze, momentum)` | `squeeze ∈ {0,1}`; `momentum` unbounded | `(period=20, bb_mult=2.0, kc_mult=1.5)` (Python) | `period` | [Indicator-TtmSqueeze](Indicator-TtmSqueeze) |
+| `FractalChaosBands` | Step-function envelope of the latest Bill Williams 5-bar fractals. | `Candle` | `(upper, lower)` | unbounded (price scale) | `k = 2` (Python) | `2k + 1` plus first fractal of each kind | [Indicator-FractalChaosBands](Indicator-FractalChaosBands) |
+| `VwapStdDevBands` | Cumulative VWAP `± k·σ` (volume-weighted standard deviation). | `Candle` | `(upper, middle, lower, stddev)` | unbounded (price scale) | `multiplier = 2.0` (Python) | `1` | [Indicator-VwapStdDevBands](Indicator-VwapStdDevBands) |
 
 ## Trailing Stops
 

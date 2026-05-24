@@ -109,6 +109,21 @@ index" in 0-indexed terms is `warmup_period − 1`.
 | `RogersSatchellVolatility` | `RogersSatchellVolatility::new(20, 252)` | `period`                  | 20                               | 20th                     |
 | `YangZhangVolatility` | `YangZhangVolatility::new(20, 252)`    | `period + 1`                     | 21                               | 21st                     |
 
+### Family 05: Bands & Channels (scalar input, scalar projection)
+
+These rows track the **single-output** Bands & Channels — `MaEnvelope`,
+`AccelerationBands`, `StarcBands`, `AtrBands`, `HurstChannel`,
+`LinRegChannel`, `StandardErrorBands` all emit a multi-output struct
+(`upper / middle / lower`). They are listed in the multi-output section
+below for completeness; their warmup is included here only so the
+single-output reader does not have to jump:
+
+| Indicator | Warmup formula |
+|-----------|----------------|
+| `MaEnvelope` | `period` |
+| `LinRegChannel` | `period` |
+| `StandardErrorBands` | `period` (constructor enforces `period >= 3`) |
+
 ## Multi-output indicators
 
 These indicators emit several values at once (a struct in Rust, a tuple in
@@ -131,6 +146,17 @@ ready" to "ready" together — there are no rows that have a `signal` but no
 | `SuperTrend`      | `SuperTrend::new(10, 3.0)`           | `atr_period`                             | 10                               | 10th                     | `value`, `direction`                                   |
 | `ChandelierExit`  | `ChandelierExit::new(22, 3.0)`       | `period`                                 | 22                               | 22nd                     | `long_stop`, `short_stop`                              |
 | `ChandeKrollStop` | `ChandeKrollStop::new(10, 1.0, 9)`   | `atr_period + stop_period - 1`           | 18                               | 18th                     | `stop_long`, `stop_short`                              |
+| `MaEnvelope`      | `MaEnvelope::new(20, 0.025)`         | `period`                                 | 20                               | 20th                     | `upper`, `middle`, `lower`                             |
+| `AccelerationBands` | `AccelerationBands::new(20, 0.001)` | `period`                                 | 20                               | 20th                     | `upper`, `middle`, `lower`                             |
+| `StarcBands`      | `StarcBands::new(6, 15, 2.0)`        | `max(sma_period, atr_period)`            | 15                               | 15th                     | `upper`, `middle`, `lower`                             |
+| `AtrBands`        | `AtrBands::new(14, 3.0)`             | `period`                                 | 14                               | 14th                     | `upper`, `middle`, `lower`                             |
+| `HurstChannel`    | `HurstChannel::new(10, 0.5)`         | `period`                                 | 10                               | 10th                     | `upper`, `middle`, `lower`                             |
+| `LinRegChannel`   | `LinRegChannel::new(20, 2.0)`        | `period`                                 | 20                               | 20th                     | `upper`, `middle`, `lower`                             |
+| `StandardErrorBands` | `StandardErrorBands::new(21, 2.0)` | `period`                                 | 21                               | 21st                     | `upper`, `middle`, `lower`                             |
+| `DoubleBollinger` | `DoubleBollinger::new(20, 1.0, 2.0)` | `period`                                 | 20                               | 20th                     | `upper_outer`, `upper_inner`, `middle`, `lower_inner`, `lower_outer` |
+| `TtmSqueeze`      | `TtmSqueeze::new(20, 2.0, 1.5)`      | `period`                                 | 20                               | 20th                     | `squeeze`, `momentum`                                  |
+| `FractalChaosBands` | `FractalChaosBands::new(2)`         | `2k + 1` + first fractal of each kind    | ≥ 5                              | first bar with both fractals confirmed | `upper`, `lower`                          |
+| `VwapStdDevBands` | `VwapStdDevBands::new(2.0)`          | first bar with non-zero volume           | 1                                | 1st                      | `upper`, `middle`, `lower`, `stddev`                   |
 
 ## "Off-by-one" cases worth memorising
 

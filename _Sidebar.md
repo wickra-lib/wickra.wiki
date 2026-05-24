@@ -117,6 +117,20 @@
 - [UlcerIndex](Indicator-UlcerIndex)
 - [YangZhangVolatility](Indicator-YangZhangVolatility)
 
+### Bands & Channels
+
+- [AccelerationBands](Indicator-AccelerationBands)
+- [AtrBands](Indicator-AtrBands)
+- [DoubleBollinger](Indicator-DoubleBollinger)
+- [FractalChaosBands](Indicator-FractalChaosBands)
+- [HurstChannel](Indicator-HurstChannel)
+- [LinRegChannel](Indicator-LinRegChannel)
+- [MaEnvelope](Indicator-MaEnvelope)
+- [StandardErrorBands](Indicator-StandardErrorBands)
+- [StarcBands](Indicator-StarcBands)
+- [TtmSqueeze](Indicator-TtmSqueeze)
+- [VwapStdDevBands](Indicator-VwapStdDevBands)
+
 ### Trailing Stops
 
 - [AtrTrailingStop](Indicator-AtrTrailingStop)
