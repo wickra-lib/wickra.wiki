@@ -1,66 +1,70 @@
 # DeMark Pivots
 
-> Open/close-conditional pivot variant by Tom DeMark. The pivot input
-> X depends on whether the previous bar closed up, down, or flat —
-> producing pivots that adapt to the prevailing direction. Two levels:
-> R1 and S1.
+> Tom DeMark's conditional pivot formulation. The pivot is derived
+> from a sum `X` that depends on whether the bar closed up, down,
+> or flat — making the open carry information that other pivot
+> variants discard. Only one resistance and one support are
+> produced; DeMark's intent is a tighter, condition-sensitive set
+> rather than a multi-tier fan.
 
 ## Quick reference
 
-| Item                | Value                                                  |
-|---------------------|--------------------------------------------------------|
-| Family              | Pivots & S/R                                           |
-| Input type          | `Candle` (uses `open`, `high`, `low`, `close`)         |
-| Output type         | `DemarkPivotsOutput { pivot, r1, s1: f64 }`            |
-| Output range        | unbounded; `s1 ≤ pivot ≤ r1`                           |
-| Default parameters  | none                                                   |
-| Warmup period       | `1`                                                    |
-| Interpretation      | Direction-adaptive intraday support / resistance       |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Pivots & S/R                                                         |
+| Input type          | `Candle` (uses `open`, `high`, `low`, `close`)                       |
+| Output type         | `DemarkPivotsOutput { pp, r1, s1 }`                                  |
+| Output range        | unbounded (price-units)                                              |
+| Default parameters  | none — `DemarkPivots::new()`                                         |
+| Warmup period       | `1`                                                                  |
+| Interpretation      | Single resistance / support level pair; bar-direction-aware          |
 
 ## Formula
 
 ```
-if close < open:    X = 2*H + L + C       (bearish bar)
-elif close > open:  X = H + 2*L + C       (bullish bar)
-else:               X = H + L + 2*C       (doji / flat)
+X = 2·H + L + C       if C  < O   (down bar)
+    H + 2·L + C       if C  > O   (up bar)
+    H + L + 2·C       if C == O   (doji)
 
-pivot = X / 4
-r1    = X / 2 - L
-s1    = X / 2 - H
+PP = X / 4
+R1 = X / 2 − L
+S1 = X / 2 − H
 ```
 
-Where `H`, `L`, `C`, `open` are the previous bar's OHLC. The X selector
-flips the bias depending on the bar's direction — bullish closes push
-the pivot toward the low (so the next-bar S1 sits higher); bearish
-closes push it toward the high. See
+The branching on bar direction (`C vs O`) makes DeMark Pivots
+unique — every other pivot variant ignores the open. See
 `crates/wickra-core/src/indicators/demark_pivots.rs`.
 
 ## Parameters
 
-None. `DemarkPivots::new()` takes no arguments.
+None — `DemarkPivots::new()` takes no arguments.
 
 ## Inputs / Outputs
 
-```rust
-impl Indicator for DemarkPivots {
-    type Input = Candle;
-    type Output = DemarkPivotsOutput;
-}
-```
+`Indicator<Input = Candle, Output = DemarkPivotsOutput>` with three
+fields (`pp, r1, s1`).
 
-Python returns a 3-tuple `(pivot, r1, s1)`; Node returns
-`{ pivot, r1, s1 } | null`.
+- **Python.** `DemarkPivots().batch(open, high, low, close)`
+  returns an `(n, 3)` `float64` array.
+- **Node.** Flat `number[]` of length `n * 3`.
 
 ## Warmup
 
-`warmup_period() == 1`.
+`warmup_period() == 1`. First candle emits the first set.
 
 ## Edge cases
 
-- **`close == open` (flat bar).** Uses the doji branch `X = H + L + 2C`.
-- **Doji with `H == L`.** Range zero → all three levels collapse to
-  the close.
-- **Reset.** Clears the cached state.
+- **Doji (`C == O`).** Takes the `H + L + 2C` branch. Equivalent to
+  the Woodie-style weighting on a single bar.
+- **Up bar (`C > O`).** Doubled low — the formula assumes buyers
+  were defending the low; PP shifts down relative to the typical-
+  price midpoint.
+- **Down bar (`C < O`).** Doubled high — assumes sellers were
+  defending the high; PP shifts up.
+- **Floating-point equality.** `C == O` uses strict equality;
+  near-doji bars (`|C - O| < ε`) take the up or down branch
+  depending on the rounding.
+- **Reset.** Stateless.
 
 ## Examples
 
@@ -68,62 +72,92 @@ Python returns a 3-tuple `(pivot, r1, s1)`; Node returns
 
 ```rust
 use wickra::{Candle, DemarkPivots, Indicator};
-let mut piv = DemarkPivots::new();
-let bar = Candle::new(100.0, 105.0, 95.0, 102.0, 10.0, 0)?;   // bullish (close > open)
-let o = piv.update(bar).unwrap();
-println!("pivot={}  r1={}  s1={}", o.pivot, o.r1, o.s1);
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Up bar: O=100, H=120, L=80, C=110 → X = H + 2L + C = 120 + 160 + 110 = 390
+    let prev = Candle::new(100.0, 120.0, 80.0, 110.0, 1.0, 0)?;
+    let mut d = DemarkPivots::new();
+    let l = d.update(prev).unwrap();
+    // PP = 97.5, R1 = 195/2 − 80 = 17.5, S1 = 195/2 − 120 = −22.5  (raw)
+    println!("PP={}  R1={}  S1={}", l.pp, l.r1, l.s1);
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-piv = ta.DemarkPivots()
-print(piv.update(100.0, 105.0, 95.0, 102.0))   # open, high, low, close
+
+# Up bar
+o = np.array([100.0])
+h = np.array([120.0])
+l = np.array([ 80.0])
+c = np.array([110.0])
+
+d = ta.DemarkPivots()
+print(d.batch(o, h, l, c))  # [pp, r1, s1]
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const piv = new ta.DemarkPivots();
-console.log(piv.update(100, 105, 95, 102));
+const wickra = require('wickra');
+const d = new wickra.DemarkPivots();
+console.log(d.batch([100], [120], [80], [110]));
+```
+
+### Streaming on session bars
+
+```rust
+use wickra::{Candle, DemarkPivots, Indicator};
+
+let mut d = DemarkPivots::new();
+for bar in session_aggregator {
+    let levels = d.update(bar).unwrap();
+    // Use levels.r1 / levels.s1 as the only S/R for the next session
+}
 ```
 
 ## Interpretation
 
-The point of the open/close conditional is that an up-bar's R1/S1 are
-*above* a flat-bar's R1/S1, and a down-bar's are *below* — pivots that
-adapt to prevailing momentum without needing a separate trend
-indicator.
-
-- **Bullish previous bar.** S1 sits higher and provides early-support
-  on the next bar; long entries on retest of S1 with stop below.
-- **Bearish previous bar.** R1 sits lower and acts as early
-  resistance; short entries on retest of R1.
-
-Often combined with `TdSetup` / `TdSequential` from the same DeMark
-family.
+- **Sentiment-aware pivot.** The branching on bar direction
+  encodes the previous session's "tape sentiment". Up bars suggest
+  buyers were active near the low; the next-session pivot tilts
+  down toward where buyers will defend. Down bars do the opposite.
+- **Tighter R1/S1.** Compared to Classic Pivots, DeMark's R1/S1
+  are typically tighter (closer to PP) because the formula uses
+  `X / 2` rather than the full-range `2·PP − L`.
+- **One-tier only.** DeMark deliberately stops at R1/S1. Multi-tier
+  variants (Classic R2/R3) are not part of DeMark's methodology.
 
 ## Common pitfalls
 
-- **Comparing R1/S1 across days that closed in different directions.**
-  Because the formula switches branches based on close-vs-open, the
-  levels are not directly comparable bar-to-bar — they're tactical
-  per-bar references, not absolute price targets.
-- **Implementing the wrong branch on flat bars.** Many libraries skip
-  the doji case entirely; Wickra uses `X = H + L + 2C` which is the
-  textbook DeMark spec.
+- **Forgetting the open.** All other pivot variants ignore the
+  open. If you copy DeMark levels into Classic Pivots logic, you
+  get different (and incorrect-for-DeMark) numbers.
+- **Floating-point doji.** Strict `C == O` rarely holds in real
+  data. If you want to treat near-doji as doji, pre-process the
+  candle by snapping close to open within a tolerance.
+- **Comparing to Classic / Fibonacci R3.** DeMark Pivots have no
+  R2/R3. Don't try to extrapolate beyond R1/S1 with the same
+  formula.
 
 ## References
 
-Tom DeMark, *The New Science of Technical Analysis* (1994), Chapter 8.
+- Tom DeMark, *The New Science of Technical Analysis* (1994) —
+  original DeMark Pivot formulation and the broader DeMark
+  methodology this fits into.
 
 ## See also
 
-- [Indicator-ClassicPivots](Indicator-ClassicPivots) — non-conditional
-  baseline.
-- [Indicator-TdSequential](Indicator-TdSequential) — paired DeMark
-  exhaustion counter.
-- [Indicator-TdSetup](Indicator-TdSetup) — DeMark setup count.
+- [ClassicPivots](Indicator-ClassicPivots) — non-conditional
+  variant.
+- [FibonacciPivots](Indicator-FibonacciPivots) — Fib-ratio variant.
+- [Camarilla](Indicator-Camarilla) — close-anchored four-tier
+  variant.
+- [WoodiePivots](Indicator-WoodiePivots) — close-weighted variant.
+- [TdSetup](Indicator-TdSetup) / [TdSequential](Indicator-TdSequential)
+  — DeMark's main oscillator system.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

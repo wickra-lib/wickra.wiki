@@ -1,70 +1,69 @@
-# Classic Pivots
+# Classic Pivots (Floor-Trader Pivots)
 
-> The textbook (Standard / Floor-trader) pivot points: central pivot
-> plus three resistance levels (R1/R2/R3) and three support levels
-> (S1/S2/S3) derived from the previous bar's High, Low, Close.
+> The standard pivot/resistance/support levels computed from a
+> completed candle's high, low, and close. Three resistances and
+> three supports above and below the central pivot, derived from
+> the typical price `(H + L + C) / 3`. These are the textbook
+> "floor-trader pivots" — the most widely-used reference levels in
+> intraday and short-swing trading.
 
 ## Quick reference
 
-| Item                | Value                                                           |
-|---------------------|-----------------------------------------------------------------|
-| Family              | Pivots & S/R                                                    |
-| Input type          | `Candle` (uses `high`, `low`, `close`)                          |
-| Output type         | `ClassicPivotsOutput { pivot, r1, r2, r3, s1, s2, s3: f64 }`    |
-| Output range        | unbounded; tracks the input price scale                         |
-| Default parameters  | none                                                            |
-| Warmup period       | `1`                                                             |
-| Interpretation      | Static intraday support / resistance levels for the next bar    |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Pivots & S/R                                                         |
+| Input type          | `Candle` (uses `high`, `low`, `close`)                               |
+| Output type         | `ClassicPivotsOutput { pp, r1, r2, r3, s1, s2, s3 }`                 |
+| Output range        | unbounded (price-units)                                              |
+| Default parameters  | none — `ClassicPivots::new()`                                        |
+| Warmup period       | `1`                                                                  |
+| Interpretation      | Fixed reference levels for the next session                          |
 
 ## Formula
 
 ```
-pivot = (H + L + C) / 3
-r1    = 2 * pivot - L
-s1    = 2 * pivot - H
-r2    = pivot + (H - L)
-s2    = pivot - (H - L)
-r3    = H + 2 * (pivot - L)
-s3    = L - 2 * (H - pivot)
+PP = (H + L + C) / 3
+
+R1 = 2·PP − L          S1 = 2·PP − H
+R2 = PP + (H − L)      S2 = PP − (H − L)
+R3 = H + 2·(PP − L)    S3 = L − 2·(H − PP)
 ```
 
-Where `H`, `L`, `C` are the previous bar's high, low and close. Each new
-bar produces a fresh set of levels for the *next* bar. See
-`crates/wickra-core/src/indicators/classic_pivots.rs`.
+The `(H − L)` width drives R2/S2; the doubled-range additions drive
+R3/S3. See `crates/wickra-core/src/indicators/classic_pivots.rs`.
 
 ## Parameters
 
-None. `ClassicPivots::new()` takes no arguments.
+None — `ClassicPivots::new()` takes no arguments.
 
 ## Inputs / Outputs
 
-```rust
-impl Indicator for ClassicPivots {
-    type Input = Candle;
-    type Output = ClassicPivotsOutput;
-}
-```
+`Indicator<Input = Candle, Output = ClassicPivotsOutput>` with seven
+fields (`pp`, `r1`, `r2`, `r3`, `s1`, `s2`, `s3`).
 
-`ClassicPivotsOutput` carries seven `f64` fields. Python returns a
-7-tuple per bar (or 2-D ndarray with seven columns). Node returns
-`{ pivot, r1, r2, r3, s1, s2, s3 } | null`.
+- **Python.** `ClassicPivots().batch(high, low, close)` returns an
+  `(n, 7)` `float64` array with columns `[pp, r1, r2, r3, s1, s2, s3]`.
+- **Node.** Returns a flat `number[]` of length `n * 7` interleaved
+  in the same order. Streaming `update(candle)` returns an object
+  with the same field names.
 
 ## Warmup
 
-`warmup_period() == 1`. The first bar produces the first set of pivots
-from its own high/low/close (no previous bar yet, so the current bar
-is treated as the reference for the *next* bar).
+`warmup_period() == 1`. The first candle produces the first set of
+levels.
 
 ## Edge cases
 
-- **Constant series.** All seven levels collapse to the constant
-  price — no range, no support/resistance spread.
-- **Doji bar** (`H == L`). Range is zero, so `r1 == r2 == r3 ==
-  pivot == s1 == s2 == s3`. The spread comes back the next time
-  the bar prints a non-zero range.
-- **Reset.** `reset()` clears the previous-candle cache; the next bar
-  starts as if freshly constructed.
-- **NaN / infinity.** Rejected by `Candle::new` upstream.
+- **Session aggregation.** Pivots are conventionally built from the
+  **previous** session's bar (daily/weekly/monthly) and used as
+  fixed levels for the next session. This indicator simply
+  evaluates the formula on every candle it sees — wire it to a
+  pre-aggregated session bar from `wickra-data` or a custom
+  aggregator.
+- **`H == L`** (flat bar). All seven levels collapse to `PP` (or
+  to `H`/`L`); not actionable.
+- **`H < L`.** Rejected by `Candle::new` upstream.
+- **Reset.** Stateless; `reset()` is a no-op functionally.
 
 ## Examples
 
@@ -74,10 +73,13 @@ is treated as the reference for the *next* bar).
 use wickra::{Candle, ClassicPivots, Indicator};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut piv = ClassicPivots::new();
-    let bar = Candle::new(100.0, 105.0, 95.0, 102.0, 10.0, 0)?;
-    let o = piv.update(bar).unwrap();
-    println!("pivot={}  r1={}  s1={}", o.pivot, o.r1, o.s1);
+    let prev = Candle::new(100.0, 110.0, 90.0, 105.0, 1.0, 0)?;
+    let mut cp = ClassicPivots::new();
+    let levels = cp.update(prev).unwrap();
+    println!("PP={}  R1={}  S1={}", levels.pp, levels.r1, levels.s1);
+    // PP = (110 + 90 + 105)/3 = 101.667
+    // R1 = 2·101.667 − 90 = 113.333
+    // S1 = 2·101.667 − 110 = 93.333
     Ok(())
 }
 ```
@@ -85,56 +87,79 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-piv = ta.ClassicPivots()
-print(piv.update(105.0, 95.0, 102.0))   # (pivot, r1, r2, r3, s1, s2, s3)
+
+high  = np.array([110.0])
+low   = np.array([ 90.0])
+close = np.array([105.0])
+
+cp = ta.ClassicPivots()
+out = cp.batch(high, low, close)
+print('shape:', out.shape)        # (1, 7)
+print('row 0:', out[0])           # pp, r1, r2, r3, s1, s2, s3
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const piv = new ta.ClassicPivots();
-console.log(piv.update(105, 95, 102));
+const wickra = require('wickra');
+
+const cp = new wickra.ClassicPivots();
+const flat = cp.batch([110], [90], [105]);
+console.log('pp:', flat[0], 'r1:', flat[1], 's1:', flat[4]);
+```
+
+### Streaming on session bars
+
+```rust
+use wickra::{Candle, ClassicPivots, Indicator};
+
+let mut cp = ClassicPivots::new();
+for session_bar in session_aggregator {
+    let levels = cp.update(session_bar).unwrap();
+    // Use `levels.pp`, `levels.r1`, etc. as reference for the next session
+}
 ```
 
 ## Interpretation
 
-Floor traders historically used pivots as the static reference for the
-next session's bias and intraday targets:
-
-- **Price above the pivot.** Bullish bias for the session. R1 is the
-  first profit target on a long; a break above R1 opens R2 etc.
-- **Price below the pivot.** Mirror — bearish bias, targets at S1/S2/S3.
-- **Pivot itself.** Magnet that price often re-tests during quiet
-  parts of the session.
-
-R3/S3 are reached only on outsized-range days and often correspond to
-exhaustion / reversion points.
+- **Central pivot.** Bias gauge. Price > PP = bullish bias for the
+  session; price < PP = bearish bias.
+- **R1 / S1.** First reaction targets. Most intraday systems
+  expect price to test R1 or S1; the further bands (R2+, S2+) only
+  trade on strong directional days.
+- **R3 / S3.** Trend-day extension targets. Reached only on
+  high-conviction directional sessions.
+- **Vs other pivots.** Classic Pivots are widely watched, so
+  levels carry self-fulfilling reaction value even when the
+  underlying math is not theoretically motivated.
 
 ## Common pitfalls
 
-- **Recomputing the pivot mid-session.** Classic pivots are derived from
-  the *previous* completed bar; the levels should be static across the
-  whole next bar. Don't refresh them tick-by-tick.
-- **Using daily pivots for intraday on illiquid symbols.** With a
-  small previous-day range, the pivot levels cluster too tightly to
-  generate distinct targets — switch to a weekly or monthly base.
+- **Feeding bar-by-bar.** Pivots are session-anchored. Feeding
+  every minute bar produces minute-by-minute pivots, which is not
+  the conventional use. Aggregate to daily/weekly first.
+- **Wrong session window.** US equity pivots traditionally use the
+  RTH (9:30-16:00) session only. Including overnight or extended
+  hours changes H/L and shifts the pivots.
+- **Treating R3/S3 as common targets.** They're reached < 10% of
+  trading days; using them as default profit targets will
+  underfill.
 
 ## References
 
-The classic pivot formula has been published in every floor-trader
-manual since the 1970s. The earliest written reference is Henry
-Chase's *Pivot Trading* (1932) for grain futures.
+- The standard floor-trader pivot formula is uncredited; it dates
+  to floor traders' rules-of-thumb in the 1970s.
+- Robert Miner, *High Probability Trading Strategies* (2008) —
+  modern treatment of pivots for swing systems.
 
 ## See also
 
-- [Indicator-FibonacciPivots](Indicator-FibonacciPivots) —
-  Fibonacci-ratio-weighted spacing instead of integer multiples.
-- [Indicator-Camarilla](Indicator-Camarilla) — tighter four-level
-  pivot variant designed for intraday mean-reversion.
-- [Indicator-WoodiePivots](Indicator-WoodiePivots) — close-weighted
-  pivot variant.
-- [Indicator-DemarkPivots](Indicator-DemarkPivots) —
-  next-bar-conditional pivot variant.
+- [FibonacciPivots](Indicator-FibonacciPivots) — Fib-ratio variant.
+- [Camarilla](Indicator-Camarilla) — close-anchored four-tier
+  variant.
+- [WoodiePivots](Indicator-WoodiePivots) — close-weighted variant.
+- [DemarkPivots](Indicator-DemarkPivots) — conditional one-tier
+  variant.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

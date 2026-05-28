@@ -1,88 +1,87 @@
 # ZigZag
 
-> Percentage-retracement swing detector. Marks confirmed swing highs
-> and lows whenever the close has moved at least `threshold` (e.g.
-> 5%) against the prevailing swing direction. Used as the canonical
-> input to harmonic-pattern and Elliott-Wave detectors.
+> A non-repainting percent-threshold swing detector. Tracks the most
+> recent extreme (high or low) and confirms a reversal once price
+> has moved the configured percentage away from it. Emits
+> `Some(swing)` only on the bar where a reversal is confirmed,
+> returning the price and direction of the just-completed extreme.
 
 ## Quick reference
 
-| Item                | Value                                                                       |
-|---------------------|-----------------------------------------------------------------------------|
-| Family              | Pivots & S/R                                                                |
-| Input type          | `Candle` (uses `close`)                                                     |
-| Output type         | `ZigZagOutput { price: Option<f64>, is_high: Option<bool> }`                |
-| Output range        | unbounded; emitted prices come from the swing-extreme close                 |
-| Default parameters  | `threshold` is required; common values are `0.03` to `0.10`                 |
-| Warmup period       | `1`                                                                         |
-| Interpretation      | Swing high / swing low confirmations, used for trend structure and patterns |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Pivots & S/R                                                         |
+| Input type          | `Candle` (uses `high`, `low`, `close`)                               |
+| Output type         | `ZigZagOutput { swing: f64, direction: f64 }` (`+1.0` = high, `-1.0` = low) |
+| Output range        | price-units; direction is `±1.0`                                     |
+| Default parameters  | `threshold` is required (typical `0.05` = 5%)                        |
+| Warmup period       | `2` — first bar bootstraps state; emission only on confirmation       |
+| Interpretation      | Marks confirmed swing pivots only — not a per-bar signal              |
 
 ## Formula
 
 ```
-state = direction (up or down) + last extreme price `p_ext`
-on each close c:
-  if direction == up:
-      if c > p_ext: p_ext = c            (extend the swing up)
-      elif c < p_ext * (1 - threshold):  (retracement of threshold from p_ext)
-          emit (price = p_ext, is_high = true)  -- confirm the swing high
-          direction = down
-          p_ext = c
-  else (direction == down):
-      if c < p_ext: p_ext = c
-      elif c > p_ext * (1 + threshold):
-          emit (price = p_ext, is_high = false)
-          direction = up
-          p_ext = c
+uptrend (last swing was a low):
+    while highs make new highs, keep updating the pivot high
+    once close (or low) drops by ≥ threshold·high → confirm pivot high
+
+downtrend (last swing was a high):
+    while lows make new lows, keep updating the pivot low
+    once close (or high) rises by ≥ threshold·low → confirm pivot low
 ```
 
-The threshold is interpreted as a **fraction**, so `0.05` means
-"reverse when the close has moved 5% against the current swing
-extreme". A swing isn't confirmed until the threshold is breached on
-the *retracement* side; emissions therefore lag the actual extreme by
-however many bars the retracement takes. See
+The threshold is a fractional change (`0.05` ≈ 5%); must be
+strictly positive and below `1.0`. The price reported in the output
+is the actual extreme that the swing turns from — not the bar that
+triggered confirmation. See
 `crates/wickra-core/src/indicators/zig_zag.rs`.
 
 ## Parameters
 
-| Name        | Type  | Default | Constraint               | Description |
-|-------------|-------|---------|--------------------------|-------------|
-| `threshold` | `f64` | none    | finite, in `(0, 1)`      | Fractional reversal threshold. `0.03` = 3% retracement triggers a new swing. Outside `(0, 1)` returns `Error::InvalidPeriod`. |
+| Name        | Type  | Default | Constraint           | Description |
+|-------------|-------|---------|----------------------|-------------|
+| `threshold` | `f64` | none    | finite, `(0, 1)`     | Fractional reversal threshold (e.g. `0.05` for 5%). |
+
+`ZigZag::new` returns `Error::InvalidPeriod` for non-finite,
+non-positive, or `>= 1.0` thresholds.
 
 ## Inputs / Outputs
 
-```rust
-impl Indicator for ZigZag {
-    type Input = Candle;
-    type Output = ZigZagOutput;
-}
-```
+`Indicator<Input = Candle, Output = ZigZagOutput>` with two fields:
 
-`ZigZagOutput` is `{ price: Option<f64>, is_high: Option<bool> }`:
-both fields are `None` between confirmations, and become `Some` on
-the bar where a swing is confirmed. Python returns a
-`(price, is_high)` 2-tuple with NaN-on-None; Node returns
-`{ price, isHigh } | null`.
+| Field       | Description |
+|-------------|-------------|
+| `swing`     | Price of the confirmed swing extreme. |
+| `direction` | `+1.0` for a high swing, `-1.0` for a low swing. |
+
+- **Python.** `ZigZag(threshold).batch(high, low, close)` returns
+  an `(n, 2)` `float64` array — `NaN` where no swing was confirmed.
+- **Node.** Flat `number[]` of length `n * 2`; streaming
+  `update(candle)` returns `{ swing, direction } | null`.
 
 ## Warmup
 
-`warmup_period() == 1`. ZigZag is in a "directionless" state until
-the first bar — it seeds direction from the first move that breaches
-threshold.
+`warmup_period() == 2`. The first bar bootstraps reference price
+state; emissions only happen on confirmation bars, which may be
+many bars later — most bars return `None`.
 
 ## Edge cases
 
-- **Threshold too small.** Below ~0.005 (0.5%) the detector emits a
-  new swing almost every bar — fractal-like noise. Use ≥ 1-3% on
-  daily bars, ≥ 0.1-0.5% on intraday minute bars.
-- **Threshold too large.** Above ~0.20 (20%) the detector hardly
-  emits at all on day-trading timeframes. Tune to the typical bar
-  range of the asset.
-- **Lag.** Confirmation lags the actual extreme by however long the
-  retracement takes. ZigZag is therefore inherently a *historical*
-  marker, not a real-time signal.
-- **Reset.** Clears the swing state; the next close re-seeds
-  direction.
+- **Sparse output.** Most bars return `None`. Only bars where a
+  reversal is *confirmed* emit a value. On low-volatility runs you
+  may go dozens of bars without an emission.
+- **Non-repainting.** Once confirmed, a swing is fixed. Many naive
+  ZigZag implementations repaint (move the most recent swing as
+  new extremes appear); Wickra's does not.
+- **Lag between swing and confirmation.** The reported `swing`
+  price was set at some earlier bar; the emission lands on the bar
+  where the `threshold`-percentage move away from that swing is
+  observed. Practically, you find out about the swing some bars
+  after it actually happened.
+- **Threshold near 0 or 1.** Rejected by validation; `0.001` is
+  hyper-active (lots of swings), `0.5` is essentially trend-only.
+- **Reset.** `reset()` clears the swing state and the bootstrap
+  flag.
 
 ## Examples
 
@@ -92,14 +91,12 @@ threshold.
 use wickra::{Candle, Indicator, ZigZag};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut zz = ZigZag::new(0.05)?;          // 5% reversal threshold
-    let prices = [100.0, 102.0, 105.0, 110.0, 107.0, 104.0, 100.0, 102.0, 108.0];
-    for (i, p) in prices.iter().enumerate() {
-        let c = Candle::new(*p, *p, *p, *p, 1.0, i as i64)?;
-        if let Some(o) = zz.update(c) {
-            if let (Some(px), Some(is_high)) = (o.price, o.is_high) {
-                println!("confirmed {} at {}", if is_high { "high" } else { "low" }, px);
-            }
+    let mut zz = ZigZag::new(0.10)?;  // 10% threshold
+    for (i, p) in [100.0, 105.0, 115.0, 100.0, 90.0, 100.0].iter().enumerate() {
+        let c = Candle::new(*p, *p + 0.5, *p - 0.5, *p, 1.0, i as i64)?;
+        if let Some(swing) = zz.update(c) {
+            let kind = if swing.direction > 0.0 { "high" } else { "low" };
+            println!("bar {}: confirmed swing {} at {:.2}", i, kind, swing.swing);
         }
     }
     Ok(())
@@ -109,60 +106,81 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-zz = ta.ZigZag(0.05)
-# Drives confirmations once a 5% retracement is seen.
+
+# Price series with a clear swing
+p = np.array([100.0, 105.0, 115.0, 100.0, 90.0, 100.0])
+zz = ta.ZigZag(0.10)
+out = zz.batch(p + 0.5, p - 0.5, p)  # high, low, close
+print(out)  # NaN on bars without confirmation
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const zz = new ta.ZigZag(0.05);
-// out: { price: number|null, isHigh: boolean|null }
+const wickra = require('wickra');
+const zz = new wickra.ZigZag(0.10);
+const p = [100.0, 105.0, 115.0, 100.0, 90.0, 100.0];
+const flat = zz.batch(
+  p.map(x => x + 0.5),
+  p.map(x => x - 0.5),
+  p,
+);
+console.log(flat);  // pairs of [swing, direction] or [NaN, NaN]
+```
+
+### Streaming
+
+```rust
+use wickra::{Candle, Indicator, ZigZag};
+
+let mut zz = ZigZag::new(0.05).unwrap();
+let mut last: Option<(f64, f64)> = None;
+for bar in candle_stream {
+    if let Some(o) = zz.update(bar) {
+        last = Some((o.swing, o.direction));
+        // Use as dynamic structural pivot
+    }
+}
 ```
 
 ## Interpretation
 
-ZigZag points are the **canonical structure** for trend analysis and
-pattern detection:
-
-- **Higher highs + higher lows = uptrend.** Confirmed by the sequence
-  of ZigZag points alternating.
-- **Lower highs + lower lows = downtrend.**
-- **Pattern detection.** Most harmonic patterns (Gartley, Bat,
-  Butterfly, Crab, Shark, Cypher) and Elliott Wave labels are
-  defined on ZigZag points, not raw bars.
-
-Because ZigZag confirms after the fact, it's not directly tradable —
-but it makes downstream pattern detectors deterministic, which raw
-high/low data does not.
+- **Structural skeleton.** ZigZag traces the major swing highs
+  and lows of price action — useful as input to higher-level
+  pattern recognition (head-and-shoulders, Elliott waves,
+  trendlines).
+- **Trend filter.** A series of higher swing highs and higher
+  lows = uptrend. A series of lower highs and lower lows =
+  downtrend. The threshold controls how much you smooth away
+  minor pullbacks.
+- **Threshold choice.** Equity intraday: `0.5%`-`2%`. Equity
+  daily: `3%`-`10%`. Crypto: `5%`-`20%`. Higher threshold = fewer,
+  larger swings.
 
 ## Common pitfalls
 
-- **Trying to trade ZigZag confirmations directly.** By definition
-  the confirmation arrives several bars *after* the extreme — you can
-  not enter at the extreme.
-- **Comparing ZigZag across symbols without rescaling threshold.** A
-  3% threshold is one bar's worth of normal noise on a meme stock but
-  a full daily-range move on Treasury futures.
-- **Recomputing ZigZag on resampled data.** ZigZag is path-dependent;
-  the confirmations on a 5-minute series are not the same as on
-  hourly data rolled up to 5-minute resolution.
+- **Trading on the emission bar.** The emission tells you a swing
+  was already confirmed — the actual extreme happened many bars
+  earlier. ZigZag is for *structure*, not real-time entries.
+- **Repainting expectations.** Common in retail platforms but not
+  here. Wickra's ZigZag never moves a confirmed swing.
+- **Threshold too tight.** `threshold = 0.005` on a low-volatility
+  instrument produces ZigZag noise — every micro-bounce is a
+  swing. Match threshold to the bar timeframe and instrument
+  volatility.
 
 ## References
 
-ZigZag's percentage-retracement formulation has been in TA-Lib since
-its earliest releases (early 1990s); the same definition appears in
-MetaStock under the name "Zigzag" and in TradingView Pine Script as
-`zigzag.new()`.
+- ZigZag dates to floor traders' hand-drawn swing pivots; no
+  single attributed inventor. Documented in most technical
+  analysis surveys; Martin Pring's *Technical Analysis Explained*
+  (1991) covers a clear formulation.
 
 ## See also
 
-- [Indicator-WilliamsFractals](Indicator-WilliamsFractals) —
-  alternative fixed-look-ahead pivot detector.
-- [Indicator-ClassicPivots](Indicator-ClassicPivots) — static
-  intraday pivot levels.
-- [Indicator-Chaining](Indicator-Chaining) — feed ZigZag points into
-  downstream detectors.
+- [WilliamsFractals](Indicator-WilliamsFractals) — alternative
+  swing detector based on 5-bar pattern.
+- [ClassicPivots](Indicator-ClassicPivots) — session-fixed pivots.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

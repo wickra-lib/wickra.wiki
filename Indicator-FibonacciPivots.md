@@ -1,68 +1,60 @@
 # Fibonacci Pivots
 
-> Classic pivot point with the resistance / support levels spaced at
-> the canonical Fibonacci retracements (38.2%, 61.8%, 100%) of the
-> previous bar's range instead of integer multiples.
+> The classic central pivot `(H + L + C) / 3` with three resistances
+> and three supports spaced at the Fibonacci ratios `0.382`,
+> `0.618`, and `1.000` of the previous bar's range. Used by traders
+> who treat the Fibonacci ratios as natural reaction levels.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Pivots & S/R                                                     |
-| Input type          | `Candle` (uses `high`, `low`, `close`)                           |
-| Output type         | `FibonacciPivotsOutput { pivot, r1, r2, r3, s1, s2, s3: f64 }`   |
-| Output range        | unbounded; tracks the input price scale                          |
-| Default parameters  | none                                                             |
-| Warmup period       | `1`                                                              |
-| Interpretation      | Fibonacci-spaced intraday support / resistance for the next bar  |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Pivots & S/R                                                         |
+| Input type          | `Candle` (uses `high`, `low`, `close`)                               |
+| Output type         | `FibonacciPivotsOutput { pp, r1, r2, r3, s1, s2, s3 }`               |
+| Output range        | unbounded (price-units)                                              |
+| Default parameters  | none — `FibonacciPivots::new()`                                      |
+| Warmup period       | `1`                                                                  |
+| Interpretation      | Fib-spaced reaction levels for the next session                      |
 
 ## Formula
 
 ```
-pivot = (H + L + C) / 3
-range = H - L
-r1 = pivot + 0.382 * range
-r2 = pivot + 0.618 * range
-r3 = pivot + 1.000 * range
-s1 = pivot - 0.382 * range
-s2 = pivot - 0.618 * range
-s3 = pivot - 1.000 * range
+PP = (H + L + C) / 3
+R  = H − L
+
+R1 = PP + 0.382·R     S1 = PP − 0.382·R
+R2 = PP + 0.618·R     S2 = PP − 0.618·R
+R3 = PP + 1.000·R     S3 = PP − 1.000·R
 ```
 
-Where `H`, `L`, `C` are the previous bar's high, low and close. The
-0.382 / 0.618 / 1.000 multipliers are the canonical Fibonacci
-retracement ratios; some sources extend with 1.618 for an R4/S4 — not
-emitted here. See
+R3/S3 sit exactly one full range above / below the pivot. See
 `crates/wickra-core/src/indicators/fibonacci_pivots.rs`.
 
 ## Parameters
 
-None. `FibonacciPivots::new()` takes no arguments.
+None — `FibonacciPivots::new()` takes no arguments.
 
 ## Inputs / Outputs
 
-```rust
-impl Indicator for FibonacciPivots {
-    type Input = Candle;
-    type Output = FibonacciPivotsOutput;
-}
-```
+Same shape as [ClassicPivots](Indicator-ClassicPivots):
+`Indicator<Input = Candle, Output = FibonacciPivotsOutput>` with
+fields `pp, r1, r2, r3, s1, s2, s3`.
 
-`FibonacciPivotsOutput` carries seven `f64` fields. Python returns a
-7-tuple per bar; Node returns
-`{ pivot, r1, r2, r3, s1, s2, s3 } | null`.
+- **Python.** `(n, 7)` array, columns
+  `[pp, r1, r2, r3, s1, s2, s3]`.
+- **Node.** Flat `number[]` of length `n * 7`.
 
 ## Warmup
 
-`warmup_period() == 1`.
+`warmup_period() == 1`. The first candle produces the first set.
 
 ## Edge cases
 
-- **Doji bar** (`H == L`). Range is zero, so all six R/S levels
-  collapse to the pivot. The spread returns once the next non-zero-range
-  bar prints.
-- **Constant series.** All seven levels equal the constant price.
-- **Reset.** `reset()` clears the previous-candle cache.
+- **`H == L`.** All levels collapse to `PP`.
+- **Same session-aggregation caveat as Classic Pivots.** Feed
+  pre-aggregated session bars, not minute bars.
+- **Reset.** Stateless.
 
 ## Examples
 
@@ -71,56 +63,84 @@ impl Indicator for FibonacciPivots {
 ```rust
 use wickra::{Candle, FibonacciPivots, Indicator};
 
-let mut piv = FibonacciPivots::new();
-let bar = Candle::new(100.0, 105.0, 95.0, 102.0, 10.0, 0)?;
-let o = piv.update(bar).unwrap();
-println!("pivot={}  r1={}  r3={}", o.pivot, o.r1, o.r3);
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let prev = Candle::new(100.0, 110.0, 90.0, 105.0, 1.0, 0)?;
+    let mut fp = FibonacciPivots::new();
+    let l = fp.update(prev).unwrap();
+    // PP = 101.667, range = 20
+    // R1 = 101.667 + 0.382·20 = 109.31
+    println!("R1 = {:.3}  R3 = {:.3}", l.r1, l.r3);
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-piv = ta.FibonacciPivots()
-print(piv.update(105.0, 95.0, 102.0))
+
+high  = np.array([110.0])
+low   = np.array([ 90.0])
+close = np.array([105.0])
+
+fp = ta.FibonacciPivots()
+print(fp.batch(high, low, close))
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const piv = new ta.FibonacciPivots();
-console.log(piv.update(105, 95, 102));
+const wickra = require('wickra');
+const fp = new wickra.FibonacciPivots();
+console.log(fp.batch([110], [90], [105]));
+```
+
+### Streaming on session bars
+
+```rust
+use wickra::{Candle, FibonacciPivots, Indicator};
+
+let mut fp = FibonacciPivots::new();
+for session_bar in session_aggregator {
+    let levels = fp.update(session_bar).unwrap();
+}
 ```
 
 ## Interpretation
 
-Same intraday playbook as [Indicator-ClassicPivots](Indicator-ClassicPivots),
-but the R1 / S1 sit closer to the pivot (38.2% of range) while R3 / S3
-sit further (100% of range). Often used by traders who think the
-classic pivots' integer-multiple spacing is too generous on R1/S1 and
-too tight on R3/S3 for modern volatility regimes.
+- **Fib-spaced reactions.** Many traders see `0.382` and `0.618`
+  retracements as natural reaction points; Fibonacci Pivots use
+  these ratios on the prior range to anticipate the next session's
+  reaction levels.
+- **R3 = full range.** A `1.000` extension above the pivot is the
+  "one-full-range" trend-day target — common to all session pivot
+  systems but explicit here.
+- **Vs Classic Pivots.** Different spacing — Fibonacci Pivots are
+  tighter near the pivot (R1 at 0.382·R vs Classic's `2·PP − L` ≈
+  `PP + 0.5·R` on a roughly symmetric bar) and the same wide at R3.
 
 ## Common pitfalls
 
-- **Mixing R-level conventions between libraries.** Some libraries
-  swap R2 and R3 (38.2% vs 61.8%). Wickra orders R1<R2<R3 by distance
-  from pivot, which is the most common convention.
-- **Treating the Fibonacci ratios as predictive.** They're spacing
-  multipliers — the level itself is reactive support/resistance, not
-  a guarantee of reversal.
+- **Treating Fib as causation.** The `0.382 / 0.618` levels are a
+  convention, not a market law. Use as reference, not as
+  prediction.
+- **Mixing pivot systems.** Trading "Fib R1 to Classic R2" mixes
+  numbers from two different formulas; pick one system per chart.
+- **Session aggregation.** Same as all pivot variants — feed
+  session-aggregated bars only.
 
 ## References
 
-Pivot points augmented with Fibonacci retracements were popularised
-in W. D. Gann's writings and later in Larry Pesavento's *Profitable
-Patterns for Stock Trading*.
+- The Fibonacci pivot formulation is a practitioner extension of
+  the classic floor-trader pivots, popularised in retail charting
+  software in the late 1990s.
 
 ## See also
 
-- [Indicator-ClassicPivots](Indicator-ClassicPivots) — integer-multiple
-  spacing.
-- [Indicator-Camarilla](Indicator-Camarilla) — denser intraday levels.
-- [Indicator-WoodiePivots](Indicator-WoodiePivots) — close-weighted
-  pivot variant.
+- [ClassicPivots](Indicator-ClassicPivots) — non-Fib alternative.
+- [Camarilla](Indicator-Camarilla) — close-anchored variant.
+- [WoodiePivots](Indicator-WoodiePivots) — close-weighted pivot.
+- [DemarkPivots](Indicator-DemarkPivots) — conditional one-tier
+  variant.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

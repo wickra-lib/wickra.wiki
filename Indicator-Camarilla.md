@@ -1,69 +1,62 @@
 # Camarilla Pivots
 
-> Eight-level pivot variant with tight R1-R4 resistance and S1-S4
-> support bands spaced by the 1.1 / 12 / 6 / 4 / 2 Camarilla
-> coefficients. Designed for intraday mean-reversion rather than the
-> daily-bias use of Classic Pivots.
+> Nick Stott's four-tier range-based level set. Anchored on the
+> *prior close* rather than the typical price, with widths scaled by
+> the constant `1.1` divided by `{12, 6, 4, 2}`. R3 / S3 are
+> typically used as reversal levels; R4 / S4 as breakout levels —
+> the four-tier structure makes Camarilla particularly suited to
+> intraday mean-reversion vs breakout decisions.
 
 ## Quick reference
 
-| Item                | Value                                                                                |
-|---------------------|--------------------------------------------------------------------------------------|
-| Family              | Pivots & S/R                                                                          |
-| Input type          | `Candle` (uses `high`, `low`, `close`)                                               |
-| Output type         | `CamarillaPivotsOutput { pivot, r1..r4, s1..s4: f64 }`                               |
-| Output range        | unbounded; `s4 < s3 < s2 < s1 < pivot < r1 < r2 < r3 < r4` for non-zero ranges        |
-| Default parameters  | none                                                                                  |
-| Warmup period       | `1`                                                                                  |
-| Interpretation      | Intraday mean-reversion bands; R3/S3 are the canonical breakout triggers             |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Pivots & S/R                                                         |
+| Input type          | `Candle`                                                             |
+| Output type         | `CamarillaPivotsOutput { pp, r1..r4, s1..s4 }`                       |
+| Output range        | unbounded (price-units)                                              |
+| Default parameters  | none — `Camarilla::new()`                                            |
+| Warmup period       | `1`                                                                  |
+| Interpretation      | R3/S3 = reversal; R4/S4 = breakout                                   |
 
 ## Formula
 
 ```
-range = H - L
-pivot = (H + L + C) / 3             (informational, not used in R/S calcs)
+PP = (H + L + C) / 3        // informational; not used in R/S formulas
+R  = H − L
 
-r1 = C + range * 1.1 / 12
-r2 = C + range * 1.1 / 6
-r3 = C + range * 1.1 / 4
-r4 = C + range * 1.1 / 2
-s1 = C - range * 1.1 / 12
-s2 = C - range * 1.1 / 6
-s3 = C - range * 1.1 / 4
-s4 = C - range * 1.1 / 2
+R1 = C + R · 1.1 / 12       S1 = C − R · 1.1 / 12
+R2 = C + R · 1.1 / 6        S2 = C − R · 1.1 / 6
+R3 = C + R · 1.1 / 4        S3 = C − R · 1.1 / 4
+R4 = C + R · 1.1 / 2        S4 = C − R · 1.1 / 2
 ```
 
-Where `H`, `L`, `C` are the previous bar's high, low and close. Note
-the Camarilla R/S levels are anchored to the *close*, not the pivot —
-a deliberate departure from Classic Pivots' design. See
+All four tiers are anchored on the close, not the pivot — distinguishing
+Camarilla from Classic / Fibonacci variants. See
 `crates/wickra-core/src/indicators/camarilla_pivots.rs`.
 
 ## Parameters
 
-None. `Camarilla::new()` takes no arguments.
+None — `Camarilla::new()` takes no arguments.
 
 ## Inputs / Outputs
 
-```rust
-impl Indicator for Camarilla {
-    type Input = Candle;
-    type Output = CamarillaPivotsOutput;
-}
-```
+`Indicator<Input = Candle, Output = CamarillaPivotsOutput>` with
+nine fields (`pp, r1..r4, s1..s4`).
 
-`CamarillaPivotsOutput` carries nine `f64` fields. Python returns a
-9-tuple per bar; Node returns `{ pivot, r1..r4, s1..s4 } | null`.
+- **Python.** `Camarilla().batch(high, low, close)` returns an
+  `(n, 9)` `float64` array.
+- **Node.** Flat `number[]` of length `n * 9`.
 
 ## Warmup
 
-`warmup_period() == 1`.
+`warmup_period() == 1`. First candle emits the first set.
 
 ## Edge cases
 
-- **Doji bar** (`H == L`). Range = 0, all eight R/S levels equal the
-  previous close.
-- **Constant series.** Same — pivot and all eight levels collapse.
-- **Reset.** `reset()` clears the previous-candle cache.
+- **`H == L`.** All R/S collapse to the close.
+- **Same session-aggregation caveat as other pivots.**
+- **Reset.** Stateless.
 
 ## Examples
 
@@ -71,64 +64,98 @@ impl Indicator for Camarilla {
 
 ```rust
 use wickra::{Camarilla, Candle, Indicator};
-let mut cam = Camarilla::new();
-let bar = Candle::new(100.0, 105.0, 95.0, 102.0, 10.0, 0)?;
-let o = cam.update(bar).unwrap();
-println!("r3={}  s3={}  r4={}  s4={}", o.r3, o.s3, o.r4, o.s4);
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let prev = Candle::new(100.0, 110.0, 90.0, 105.0, 1.0, 0)?;
+    let mut c = Camarilla::new();
+    let l = c.update(prev).unwrap();
+    // R = 20, C = 105
+    // R3 = 105 + 20·1.1/4 = 110.5
+    // R4 = 105 + 20·1.1/2 = 116.0
+    println!("R3 = {:.3}  R4 = {:.3}", l.r3, l.r4);
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-cam = ta.Camarilla()
-print(cam.update(105.0, 95.0, 102.0))
+
+high  = np.array([110.0])
+low   = np.array([ 90.0])
+close = np.array([105.0])
+
+c = ta.Camarilla()
+out = c.batch(high, low, close)
+# columns: pp, r1, r2, r3, r4, s1, s2, s3, s4
+print(out[0])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const cam = new ta.Camarilla();
-console.log(cam.update(105, 95, 102));
+const wickra = require('wickra');
+const c = new wickra.Camarilla();
+console.log(c.batch([110], [90], [105]));
+```
+
+### Streaming on session bars
+
+```rust
+use wickra::{Camarilla, Candle, Indicator};
+
+let mut c = Camarilla::new();
+for bar in session_aggregator {
+    let l = c.update(bar).unwrap();
+    // Stott's standard rules:
+    //   Long below S3 → target S2 / R3
+    //   Short above R3 → target R2 / S3
+    //   Breakout: long > R4, short < S4
+}
 ```
 
 ## Interpretation
 
-The canonical Camarilla intraday playbook:
+The Camarilla **canonical strategy** (Stott):
 
-- **Price opens between S3 and R3.** Mean-revert mode. Long at S3 with
-  stop below S4, target R3. Mirror on the short side. The R3/S3 levels
-  are the de-facto support/resistance.
-- **Open above R3 or below S3.** Breakout mode. R3/S3 flip from
-  resistance to support (and vice versa); target R4/S4 with stop on
-  the R3/S3 retest.
-- **R4 / S4 are exhaustion targets.** Reaching them often coincides
-  with a reversal — extreme bands by design.
+- **Open between S3 and R3.** Treat the levels as a fade range —
+  short on touches of R3 (target R2 / pivot), long on touches of
+  S3 (target S2 / pivot).
+- **Open above R4 or below S4.** Treat as a breakout — long above
+  R4 (target high of range), short below S4.
+- **Open between R3 and R4** (rarely): expect either re-entry
+  back below R3 or a continuation to R4. Wait for direction.
+
+The asymmetric tier widths (`/12, /6, /4, /2`) cluster R1/R2 close
+together, making R3 a strong "boundary" zone rather than a single
+level.
 
 ## Common pitfalls
 
-- **Anchoring R/S off the pivot instead of the close.** Common mistake
-  when implementing Camarilla from memory — the formula above uses the
-  previous close, not the pivot.
-- **Sticking with the same Camarilla coefficients (1.1/12, /6, /4, /2)
-  across asset classes with very different volatility profiles.** A
-  Brazilian small-cap or a meme stock can blow through the entire R/S
-  ladder in one bar; consider rescaling the multiplier or pairing
-  Camarilla with an ATR-based filter.
+- **Forgetting the close-anchoring.** Camarilla pivots come from
+  the prior close, not the prior pivot. The `pp` field is included
+  for charting but not used in any R/S formula.
+- **Trading R1/R2 as actionable.** They're typically just
+  intra-range noise zones — Stott's strategy uses R3/R4 only.
+- **Wrong session window.** Same as all pivots — use RTH only for
+  US equities unless your strategy explicitly accounts for
+  extended hours.
 
 ## References
 
-Camarilla equations were published by Nick Stott in the 1980s as a
-proprietary intraday system; the formula entered public domain via
-mid-1990s trading magazines and TradeStation EasyLanguage code shares.
+- Nick Stott popularised Camarilla pivots in the late 1990s
+  through his published S&P futures system. No formal academic
+  reference — Camarilla circulated via trading forums and
+  educational sites before being widely catalogued.
 
 ## See also
 
-- [Indicator-ClassicPivots](Indicator-ClassicPivots) — wider,
-  less levels.
-- [Indicator-FibonacciPivots](Indicator-FibonacciPivots) — Fibonacci
-  spacing.
-- [Indicator-WoodiePivots](Indicator-WoodiePivots) — close-weighted
-  pivot variant.
+- [ClassicPivots](Indicator-ClassicPivots) — standard floor-trader
+  variant.
+- [FibonacciPivots](Indicator-FibonacciPivots) — Fib-ratio variant.
+- [WoodiePivots](Indicator-WoodiePivots) — close-weighted pivot.
+- [DemarkPivots](Indicator-DemarkPivots) — open-conditional
+  variant.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.
