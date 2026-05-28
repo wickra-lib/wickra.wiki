@@ -1,28 +1,30 @@
 # R² (Coefficient of Determination)
 
-> R² of the rolling OLS fit — the fraction of total variance that
-> the linear trend explains. Lives in `[0, 1]`; close to 1 means
-> the price hugs its trend line, close to 0 means noise dominates.
+> R² of the rolling OLS fit — the fraction of total variance
+> explained by the regression line on `(x = 0..period-1, y =
+> input)`. Bounded in `[0, 1]`; high R² means the input has a
+> strong linear trend within the window.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Price Statistics                                                  |
-| Input type          | `f64`                                                            |
-| Output type         | `f64`                                                            |
-| Output range        | `[0, 1]`                                                         |
-| Default parameters  | `period`                                                         |
-| Warmup period       | `period`                                                         |
-| Interpretation      | Trend quality; > 0.8 = strong trend, < 0.3 = noise               |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Price Statistics                                                     |
+| Input type          | `f64`                                                                |
+| Output type         | `f64`                                                                |
+| Output range        | `[0, 1]`                                                             |
+| Default parameters  | `period` required                                                    |
+| Warmup period       | `period`                                                             |
+| Interpretation      | Trend strength: `> 0.7` strong trend, `< 0.3` choppy                  |
 
 ## Formula
 
 ```
-Fit y = a*x + b over period
-SS_res = Σ (y_t - (a*t + b))^2
-SS_tot = Σ (y_t - mean(y))^2
-R² = 1 - SS_res / SS_tot      (1 if SS_tot == 0)
+slope        = (n·Σxy - Σx·Σy) / (n·Σxx - (Σx)²)
+SS_total     = Σy² - n·ȳ²
+SS_explained = slope² · (denom / n)
+R²           = SS_explained / SS_total      if SS_total > 0
+             = 1                            otherwise (flat window)
 ```
 
 See `crates/wickra-core/src/indicators/r_squared.rs`.
@@ -31,11 +33,11 @@ See `crates/wickra-core/src/indicators/r_squared.rs`.
 
 | Name     | Type    | Default | Constraint | Description |
 |----------|---------|---------|------------|-------------|
-| `period` | `usize` | none    | `>= 2`     | Rolling window. |
+| `period` | `usize` | none    | `> 1`      | Rolling window length. |
 
 ## Inputs / Outputs
 
-`Indicator<Input = f64, Output = f64>`.
+`Indicator<Input = f64, Output = f64>`. Standard binding shapes.
 
 ## Warmup
 
@@ -43,62 +45,96 @@ See `crates/wickra-core/src/indicators/r_squared.rs`.
 
 ## Edge cases
 
-- **Constant input.** SS_tot = 0; indicator returns 1.0 by
-  convention.
-- **Reset.** Clears the OLS state.
+- **Flat window.** R² = 1 by convention (no variance to explain
+  → 100% explained).
+- **Pure trend.** R² → 1.
+- **Pure noise.** R² → 0.
+- **Reset.** Clears running sums.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{Indicator, RSquared};
-let mut r2 = RSquared::new(20)?;
+use wickra::{BatchExt, Indicator, RSquared};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let series: Vec<f64> = (0..100)
+        .map(|i| f64::from(i) * 0.5 + (f64::from(i) * 0.4).sin() * 1.0)
+        .collect();
+    let mut r = RSquared::new(20)?;
+    println!("row 50 = {:?}", r.batch(&series)[50]);  // high (~0.9) — trend dominates
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-r2 = ta.RSquared(20)
+
+series = np.arange(100, dtype=float) * 0.5 + np.sin(np.linspace(0, 40, 100))
+r = ta.RSquared(20)
+print(r.batch(series)[50])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const r2 = new ta.RSquared(20);
+const wickra = require('wickra');
+const r = new wickra.RSquared(20);
+const series = Array.from({ length: 100 }, (_, i) => i * 0.5 + Math.sin(i * 0.4));
+console.log(r.batch(series)[50]);
+```
+
+### Streaming
+
+```rust
+use wickra::{Indicator, RSquared};
+
+let mut r = RSquared::new(20).unwrap();
+for px in price_stream {
+    if let Some(v) = r.update(px) {
+        if v > 0.7 { /* strong trend regime */ }
+        if v < 0.3 { /* choppy / no-trend regime */ }
+    }
+}
 ```
 
 ## Interpretation
 
-R² is the **trend-quality filter**:
-
-- **R² > 0.8.** Strong linear trend; trend-following strategies
-  reliable.
-- **0.5 - 0.8.** Moderate trend; some noise.
-- **< 0.3.** Sideways / noisy; mean-reversion strategies
-  appropriate, trend-following will whipsaw.
-
-Pair with the OLS slope ([Indicator-LinRegSlope](Indicator-LinRegSlope))
-for a complete "trend quality + direction" pair.
+- **R² > 0.7.** Strong linear trend — trend-following systems
+  should be on.
+- **R² 0.3 - 0.7.** Noisy trend — mixed regime, neither
+  trend-following nor mean-reversion has clear edge.
+- **R² < 0.3.** Choppy / range-bound — mean-reversion systems
+  should be on.
+- **Regime classifier.** Use R² as a *gate* on price strategies:
+  enable trend rules when R² > threshold.
 
 ## Common pitfalls
 
-- **Treating R² as a trend-strength measure.** It's a
-  *quality*-of-trend measure, not a *direction* or magnitude. A
-  strong downtrend can have R² = 0.95.
+- **Direction-blind.** R² doesn't tell you trend direction;
+  pair with slope sign ([LinRegSlope](Indicator-LinRegSlope))
+  for full picture.
+- **Sensitive to outliers.** A single spike can inflate
+  numerator and either inflate or destroy R² depending on
+  where it sits relative to the line.
+- **Window size matters.** Short windows produce high R² on
+  almost any data; longer windows give more honest trend
+  strength.
 
 ## References
 
-Statistics textbook measure.
+- Standard linear-regression statistic; documented in any
+  introductory statistics text.
 
 ## See also
 
-- [Indicator-LinearRegression](Indicator-LinearRegression) — the
-  trend value.
-- [Indicator-LinRegSlope](Indicator-LinRegSlope) — trend
-  direction / magnitude.
-- [Indicator-DetrendedStdDev](Indicator-DetrendedStdDev) —
-  residual-noise complement.
+- [LinearRegression](Indicator-LinearRegression) — the fitted
+  line itself.
+- [LinRegSlope](Indicator-LinRegSlope) — slope of the line.
+- [LinRegAngle](Indicator-LinRegAngle) — slope as an angle.
+- [StandardError](Indicator-StandardError) — residual measure.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

@@ -1,27 +1,27 @@
 # Time Segmented Volume (TSV)
 
-> Worden Brothers' TSV. A volume-weighted close-vs-prev-close
-> momentum measure summed over `period` bars. Distinguishes
-> accumulation (positive TSV) from distribution (negative).
+> Don Worden's Time Segmented Volume — a rolling sum of *signed*
+> volume weighted by the bar's close-to-close move. Summed over a
+> fixed window, the result quantifies the net accumulation
+> (positive) or distribution (negative) over that span.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Volume                                                           |
-| Input type          | `Candle`                                                         |
-| Output type         | `f64`                                                            |
-| Output range        | unbounded                                                        |
-| Default parameters  | `period` (Worden default 18)                                      |
-| Warmup period       | `period`                                                         |
-| Interpretation      | Volume-weighted close-change sum; > 0 accumulation, < 0 distribution |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Volume                                                               |
+| Input type          | `Candle` (uses `close`, `volume`)                                    |
+| Output type         | `f64`                                                                |
+| Output range        | unbounded; centred near zero                                          |
+| Default parameters  | `period` required (Worden's default `18`)                            |
+| Warmup period       | `period + 1`                                                          |
+| Interpretation      | Net accumulation/distribution over the window                         |
 
 ## Formula
 
 ```
-delta_t = close_t - close_{t-1}
-flow_t  = delta_t * volume_t
-TSV = Σ flow_t   over period
+flow_t = (close_t - close_{t-1}) · volume_t     (signed money flow)
+TSV_t  = Σ_{i=t-period+1..t} flow_i              (rolling window sum)
 ```
 
 See `crates/wickra-core/src/indicators/tsv.rs`.
@@ -30,72 +30,108 @@ See `crates/wickra-core/src/indicators/tsv.rs`.
 
 | Name     | Type    | Default | Constraint | Description |
 |----------|---------|---------|------------|-------------|
-| `period` | `usize` | none    | `> 0`      | Rolling sum window. Worden's published default is 18. |
+| `period` | `usize` | none    | `> 0`      | Rolling sum window. Worden's typical `18`. |
 
 ## Inputs / Outputs
 
-`Indicator<Input = Candle, Output = f64>`.
+`Indicator<Input = Candle, Output = f64>`. Python:
+`Tsv(period).batch(close, volume)` returns a 1-D `np.ndarray` with
+`NaN` warmup. Node: same shape.
 
 ## Warmup
 
-`warmup_period() == period`.
+`warmup_period() == period + 1`. Needs `period` flow values, which
+need `period + 1` prices.
 
 ## Edge cases
 
-- **Zero volume bars.** Contribute 0; don't reset the sum.
-- **Reset.** Clears the rolling buffer.
-- **NaN / infinity.** Rejected by `Candle::new` upstream.
+- **Flat close.** Zero flow contribution.
+- **High-volume distribution.** Single down-bar on huge volume
+  drives TSV sharply negative.
+- **Reset.** Clears the rolling window and prior close.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{Candle, Indicator, Tsv};
-let mut tsv = Tsv::new(18)?;
+use wickra::{BatchExt, Candle, Indicator, Tsv};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let candles: Vec<Candle> = (0..40).map(|i| {
+        let b = 100.0 + (f64::from(i) * 0.3).sin() * 5.0;
+        Candle::new(b, b + 0.5, b - 0.5, b, 1000.0, i as i64).unwrap()
+    }).collect();
+    let mut t = Tsv::new(18)?;
+    println!("row 30 = {:?}", t.batch(&candles)[30]);
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-tsv = ta.Tsv(18)
+
+n = 40
+close = 100 + np.sin(np.linspace(0, 12, n)) * 5
+vol = np.full(n, 1000.0)
+t = ta.Tsv(18)
+print(t.batch(close, vol)[30])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const tsv = new ta.Tsv(18);
+const wickra = require('wickra');
+const t = new wickra.Tsv(18);
+// feed c, v
+```
+
+### Streaming
+
+```rust
+use wickra::{Candle, Indicator, Tsv};
+
+let mut t = Tsv::new(18).unwrap();
+for bar in candle_stream {
+    if let Some(v) = t.update(bar) {
+        if v > 0.0 { /* net accumulation over period */ }
+        if v < 0.0 { /* net distribution */ }
+    }
+}
 ```
 
 ## Interpretation
 
-TSV combines **close-momentum and volume**:
-
-- **TSV > 0 and rising.** Accumulation — high-volume up-closes
-  outweigh high-volume down-closes.
-- **TSV < 0 and falling.** Distribution.
-- **TSV ≈ 0.** No net pressure.
-- **Divergences with price** are the canonical Worden signal:
-  price making new highs while TSV does not = bearish warning.
-
-Lives in proprietary TC2000 charting software as a flagship
-indicator; here as an open-source streaming-first port.
+- **Sign of TSV.** Positive = net accumulation over the period,
+  negative = net distribution. Crosses of zero signal
+  accumulation/distribution regime changes.
+- **Vs OBV.** OBV uses just `±volume` (sign by direction only);
+  TSV multiplies by close-change magnitude — gives weight to
+  large moves.
+- **Worden pairing.** Worden's published rules pair TSV with a
+  9-bar EMA of itself as the signal line; crossover triggers buy
+  / sell signals.
 
 ## Common pitfalls
 
-- **Mismatching period.** Worden's 18 is calibrated to daily bars
-  for stocks; intraday or crypto needs re-tuning.
+- **Comparing magnitudes across instruments.** TSV scales with
+  volume; tickers with very different volume profiles produce
+  incomparable TSV magnitudes. Use slope / direction, not
+  absolute value.
+- **Period choice.** `18` is Worden's default; shorter periods
+  (10-12) make TSV more responsive but noisier.
 
 ## References
 
-Worden Brothers, *TeleChart 2000* documentation.
+- Don Worden (Worden Brothers), 1980s — original TSV
+  formulation for the TC2000 charting package.
 
 ## See also
 
-- [Indicator-Obv](Indicator-Obv) — simpler cumulative-volume.
-- [Indicator-Kvo](Indicator-Kvo) — Klinger Volume Oscillator
-  alternative.
-- [Indicator-Vzo](Indicator-Vzo) — Volume Zone Oscillator.
+- [Obv](Indicator-Obv) — simpler ±volume cumulative.
+- [Kvo](Indicator-Kvo) — alternative volume-momentum oscillator.
+- [Adl](Indicator-Adl) — Chaikin's accumulation/distribution.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

@@ -1,40 +1,45 @@
 # Detrended StdDev
 
 > Standard deviation of the **OLS residuals** over the rolling
-> window. Measures the dispersion that *remains* after fitting a
-> linear trend — the "noise" component of price.
+> window. Detrends the input by fitting a linear regression, then
+> measures the typical deviation from the fit. A pure
+> "noise around the trend" measure, separating volatility from
+> directional movement.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Volatility & Bands                                                |
-| Input type          | `f64`                                                            |
-| Output type         | `f64`                                                            |
-| Output range        | `[0, +∞)`                                                        |
-| Default parameters  | `period`                                                         |
-| Warmup period       | `period`                                                         |
-| Interpretation      | Trend-stripped volatility; less than plain StdDev in trending markets |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Volatility & Bands                                                   |
+| Input type          | `f64`                                                                |
+| Output type         | `f64`                                                                |
+| Output range        | `[0, ∞)`                                                             |
+| Default parameters  | `period` required                                                    |
+| Warmup period       | `period`                                                             |
+| Interpretation      | Residual-only volatility; trending markets have low DetrendedStdDev   |
 
 ## Formula
 
 ```
-Fit y = a*x + b over period
-residual_t = y_t - (a*t + b)
-DetrendedStdDev = stddev(residuals over period)
+1. Fit OLS line y = a + b·x over the rolling window
+2. residual_i = y_i - (a + b·x_i)
+3. DetrendedStdDev = √( (1/n) · Σ residual² )
 ```
 
-See `crates/wickra-core/src/indicators/detrended_std_dev.rs`.
+Mathematically equivalent to
+[StandardError](Indicator-StandardError) using a different
+denominator. See
+`crates/wickra-core/src/indicators/detrended_stddev.rs`.
 
 ## Parameters
 
 | Name     | Type    | Default | Constraint | Description |
 |----------|---------|---------|------------|-------------|
-| `period` | `usize` | none    | `>= 2`     | Rolling window. |
+| `period` | `usize` | none    | `> 2`      | Rolling window. |
 
 ## Inputs / Outputs
 
-`Indicator<Input = f64, Output = f64>`.
+`Indicator<Input = f64, Output = f64>`. Standard binding shapes.
 
 ## Warmup
 
@@ -42,60 +47,93 @@ See `crates/wickra-core/src/indicators/detrended_std_dev.rs`.
 
 ## Edge cases
 
-- **Perfect linear input.** Residuals = 0, DetrendedStdDev = 0.
-- **Reset.** Clears the OLS state.
+- **Perfect linear fit.** Residuals all zero → output `0.0`.
+- **Pure noise.** Output approximates the same as plain StdDev
+  (no trend to remove).
+- **Reset.** Clears running sums.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{DetrendedStdDev, Indicator};
-let mut dsd = DetrendedStdDev::new(20)?;
+use wickra::{BatchExt, DetrendedStdDev, Indicator};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let series: Vec<f64> = (0..50)
+        .map(|i| f64::from(i) * 0.5 + (f64::from(i) * 0.3).sin())
+        .collect();
+    let mut d = DetrendedStdDev::new(20)?;
+    println!("row 30 = {:?}", d.batch(&series)[30]);
+    // Much lower than plain StdDev which includes the trend
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-dsd = ta.DetrendedStdDev(20)
+
+series = np.arange(50, dtype=float) * 0.5 + np.sin(np.linspace(0, 15, 50))
+d = ta.DetrendedStdDev(20)
+print(d.batch(series)[30])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const dsd = new ta.DetrendedStdDev(20);
+const wickra = require('wickra');
+const d = new wickra.DetrendedStdDev(20);
+const series = Array.from({ length: 50 }, (_, i) => i * 0.5 + Math.sin(i * 0.3));
+console.log(d.batch(series)[30]);
+```
+
+### Streaming
+
+```rust
+use wickra::{DetrendedStdDev, Indicator};
+
+let mut d = DetrendedStdDev::new(20).unwrap();
+for px in price_stream {
+    if let Some(v) = d.update(px) {
+        // v is pure noise around the trend
+    }
+}
 ```
 
 ## Interpretation
 
-Detrended StdDev removes the linear-trend "fake volatility" that
-plain StdDev picks up on trending series:
-
-- A clean uptrend has high plain StdDev (price spread) but low
-  Detrended StdDev (small residuals around the trend line).
-- A choppy ranging market has high Detrended StdDev (lots of
-  noise around a flat trend).
-
-Useful in regime classification: low Detrended StdDev = clean
-trend; high = noise-dominated.
+- **Vs plain StdDev.** On the same window, plain StdDev includes
+  the trend's contribution to variance; DetrendedStdDev removes
+  it. A trending series can have high StdDev and low
+  DetrendedStdDev — meaning the trend is real, not noise.
+- **Volatility-of-residuals.** Use to size noise-based stops:
+  a Bollinger-style band of `±2 · DetrendedStdDev` around the
+  regression line catches mean-reverting moves while ignoring
+  the trend.
+- **Regime classifier.** Low DetrendedStdDev with high R² =
+  clean trend; high DetrendedStdDev = noisy regime.
 
 ## Common pitfalls
 
-- **Using on returns rather than prices.** Returns have no
-  systematic trend; Detrended StdDev ≈ regular StdDev.
+- **Confused with StdDev.** Different units of measurement; not
+  interchangeable. Detrended is always ≤ StdDev for the same
+  window.
+- **Period choice.** Same as StdDev — short windows are noisy.
 
 ## References
 
-Standard time-series detrending. Documented in
-*Time Series Analysis* by Hamilton (1994).
+- Standard regression-residual statistic; documented in any
+  statistics text.
 
 ## See also
 
-- [Indicator-StdDev](Indicator-StdDev) — non-detrended baseline.
-- [Indicator-StandardError](Indicator-StandardError) — OLS-residual
-  standard error sibling.
-- [Indicator-RSquared](Indicator-RSquared) — quality of the
-  underlying linear fit.
+- [StandardError](Indicator-StandardError) — close cousin (uses
+  `n - 2` denominator).
+- [StdDev](Indicator-StdDev) — non-detrended baseline.
+- [Variance](Indicator-Variance) — squared cousin.
+- [LinearRegression](Indicator-LinearRegression) — the fit being
+  used.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

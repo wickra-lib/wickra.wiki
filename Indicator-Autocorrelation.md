@@ -1,104 +1,140 @@
 # Autocorrelation
 
 > Rolling lag-`k` Pearson autocorrelation of the input series.
-> Measures how strongly each value correlates with its value
-> `lag` bars earlier. Returns a number in `[-1, +1]`.
+> Quantifies linear dependence between the series and itself shifted
+> by `lag` bars. `+1` = perfectly repeating pattern at that lag;
+> `-1` = perfect alternation; near `0` = no linear relationship —
+> a clean white-noise proxy.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Price Statistics                                                  |
-| Input type          | `f64`                                                            |
-| Output type         | `f64`                                                            |
-| Output range        | `[-1, +1]`                                                       |
-| Default parameters  | `period`, `lag` required                                          |
-| Warmup period       | `period + lag`                                                    |
-| Interpretation      | Cycle / periodicity strength; near +1 = strong period detected   |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Price Statistics                                                     |
+| Input type          | `f64`                                                                |
+| Output type         | `f64`                                                                |
+| Output range        | `[-1, +1]`                                                           |
+| Default parameters  | `period`, `lag` both required                                        |
+| Warmup period       | `period`                                                             |
+| Interpretation      | Linear self-dependence at the given lag                               |
 
 ## Formula
 
-Standard Pearson over the lag-pair `(x_t, x_{t-lag})` across the
-trailing `period` observations:
-
 ```
-mean_x = mean(x over period)
-mean_y = mean(x_{t-lag} over period)
-cov_xy = (1/n) * Σ (x - mean_x) * (x_{t-lag} - mean_y)
-var_x  = (1/n) * Σ (x - mean_x)^2
-var_y  = (1/n) * Σ (x_{t-lag} - mean_y)^2
-
-autocorr = cov_xy / sqrt(var_x * var_y)          (0 if either var is 0)
+y_i  for i in window
+ȳ    = mean(y)
+ACF(lag) = Σ ((y_i - ȳ)(y_{i+lag} - ȳ))
+         / Σ (y_i - ȳ)²
 ```
 
 See `crates/wickra-core/src/indicators/autocorrelation.rs`.
 
 ## Parameters
 
-| Name     | Type    | Default | Constraint | Description |
-|----------|---------|---------|------------|-------------|
-| `period` | `usize` | none    | `>= 2`     | Rolling window. |
-| `lag`    | `usize` | none    | `>= 1`     | Lag offset. |
+| Name     | Type    | Default | Constraint            | Description |
+|----------|---------|---------|-----------------------|-------------|
+| `period` | `usize` | none    | `> 1 + lag`           | Rolling window. |
+| `lag`    | `usize` | none    | `> 0`, `< period`     | Bar lag for the correlation. |
 
 ## Inputs / Outputs
 
-`Indicator<Input = f64, Output = f64>`.
+`Indicator<Input = f64, Output = f64>`. Standard binding shapes.
 
 ## Warmup
 
-`warmup_period() == period + lag`.
+`warmup_period() == period`.
 
 ## Edge cases
 
-- **Zero variance.** Returns 0.
-- **Reset.** Clears the rolling buffers.
+- **Constant input.** Variance zero; ACF undefined → returns
+  `0.0`.
+- **Lag = 1.** Common choice for mean-reversion detection;
+  `lag = 5` for weekly seasonality, etc.
+- **Boundary effects.** Short windows produce noisy ACF
+  estimates; use ≥ 50 bars for stable signals.
+- **Reset.** Clears the rolling window.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{Autocorrelation, Indicator};
-let mut ac = Autocorrelation::new(50, 1)?;
+use wickra::{Autocorrelation, BatchExt, Indicator};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let series: Vec<f64> = (0..100)
+        .map(|i| (f64::from(i) * 0.4).sin())
+        .collect();
+    let mut ac = Autocorrelation::new(50, 1)?;
+    println!("row 80 = {:?}", ac.batch(&series)[80]);
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
+
+series = np.sin(np.linspace(0, 40, 100))
 ac = ta.Autocorrelation(50, 1)
+print(ac.batch(series)[80])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const ac = new ta.Autocorrelation(50, 1);
+const wickra = require('wickra');
+const ac = new wickra.Autocorrelation(50, 1);
+const series = Array.from({ length: 100 }, (_, i) => Math.sin(i * 0.4));
+console.log(ac.batch(series)[80]);
+```
+
+### Streaming
+
+```rust
+use wickra::{Autocorrelation, Indicator};
+
+let mut ac = Autocorrelation::new(50, 1).unwrap();
+for px in price_stream {
+    if let Some(v) = ac.update(px) {
+        if v > 0.5 { /* persistence regime — trend-following may work */ }
+        if v < -0.3 { /* anti-persistence — mean reversion may work */ }
+    }
+}
 ```
 
 ## Interpretation
 
-- **Autocorr ≈ +1.** Strong periodicity at `lag` bars.
-- **Autocorr ≈ 0.** White-noise behaviour at that lag.
-- **Autocorr ≈ -1.** Anti-periodicity (oscillation matched to lag).
-
-Scan multiple lags to estimate the dominant cycle (peaks at the
-true cycle period and its multiples).
+- **Positive lag-1 ACF.** Persistence — same-direction moves tend
+  to repeat. Trend-following has edge.
+- **Negative lag-1 ACF.** Anti-persistence — moves tend to
+  reverse. Mean-reversion has edge.
+- **Near-zero ACF.** Random walk — neither trend nor MR has
+  obvious edge from autocorrelation alone.
+- **Lag pattern.** Sweep multiple lags to find seasonality
+  (e.g. lag-5 for weekly cycles in daily data).
 
 ## Common pitfalls
 
-- **Single-lag interpretation.** A high lag-1 autocorrelation
-  means *trending behaviour*, not periodicity. For periodicity you
-  need to inspect lags 1 through ~period/2.
+- **Single-lag overinterpretation.** ACF at one lag is one data
+  point; sweep multiple lags to get the picture.
+- **Returns vs prices.** ACF on raw prices is dominated by the
+  trend; usually you want ACF on returns or detrended prices.
+- **Stationarity assumption.** Pearson correlation assumes
+  stationarity. Non-stationary series (e.g. random walks)
+  produce misleading ACF.
 
 ## References
 
-George E. P. Box, Gwilym M. Jenkins, *Time Series Analysis:
-Forecasting and Control* (1970).
+- Box, Jenkins & Reinsel, *Time Series Analysis* (4th ed., 2008)
+  — canonical reference for ACF and time-series analysis.
 
 ## See also
 
-- [Indicator-HurstExponent](Indicator-HurstExponent) — trend
-  persistence measure.
-- [Indicator-RSquared](Indicator-RSquared) — linear-fit quality.
+- [PearsonCorrelation](Indicator-PearsonCorrelation) — two-series
+  correlation sibling.
+- [HurstExponent](Indicator-HurstExponent) — long-memory measure.
+- [Variance](Indicator-Variance) — uses similar deviation math.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

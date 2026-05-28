@@ -1,55 +1,62 @@
-# Anchored VWAP
+# Anchored VWAP (AVWAP)
 
-> Volume-Weighted Average Price computed from a user-defined
-> anchor point forward (start of session, news event, etc.). Same
-> formula as cumulative VWAP, but the cumulative sums start fresh
-> at the anchor rather than at the indicator's first bar.
+> A cumulative VWAP whose accumulation begins at a user-chosen
+> anchor bar rather than the session open. Useful for measuring
+> the volume-weighted "fair price since X" where X is a significant
+> event — earnings release, gap day, swing high, news shock.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Volume                                                           |
-| Input type          | `Candle` (uses `high`, `low`, `close`, `volume`)                |
-| Output type         | `f64`                                                            |
-| Output range        | unbounded; tracks price scale                                    |
-| Default parameters  | none — caller drives the anchor via `reset()`                    |
-| Warmup period       | `1`                                                              |
-| Interpretation      | VWAP since the user-defined anchor; intraday or event-anchored   |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Volume                                                               |
+| Input type          | `Candle` (uses `high`, `low`, `close`, `volume`)                     |
+| Output type         | `f64` — VWAP since anchor                                            |
+| Output range        | unbounded (price-units)                                              |
+| Default parameters  | none — `AnchoredVwap::new()`                                         |
+| Warmup period       | `1` after anchor set                                                 |
+| Interpretation      | Volume-weighted "fair price" since anchor event                       |
 
 ## Formula
 
 ```
-typical = (high + low + close) / 3
-on each bar since anchor:
-   cum_pv += typical * volume
-   cum_v  += volume
-   AVWAP = cum_pv / cum_v
+AVWAP_t = Σ_{i ≥ anchor} (typical_price_i · volume_i)
+        / Σ_{i ≥ anchor} volume_i
 ```
 
-The anchor is set by calling `reset()` — the caller is responsible
-for driving the reset at the event-of-interest. See
+The indicator emits `None` until the first anchored bar has been
+ingested. `AnchoredVwap::set_anchor()` re-anchors at the **next**
+bar that arrives, clearing the running sums — matching the
+conventional "click-to-anchor" trader workflow. See
 `crates/wickra-core/src/indicators/anchored_vwap.rs`.
 
 ## Parameters
 
-None.
+None — `AnchoredVwap::new()` takes no arguments. The anchor is
+set imperatively via `set_anchor()`.
 
 ## Inputs / Outputs
 
-`Indicator<Input = Candle, Output = f64>`.
+`Indicator<Input = Candle, Output = f64>`. Python:
+`AnchoredVwap(...)` — anchor is typically set externally
+before feeding bars; bindings expose `set_anchor()`.
 
 ## Warmup
 
-`warmup_period() == 1`.
+`warmup_period() == 1`. Bar 1 (post-anchor) emits the first
+value.
 
 ## Edge cases
 
-- **Zero cumulative volume.** Indicator emits `NaN` until any
-  non-zero-volume bar is seen.
-- **Reset.** Clears cum_pv and cum_v — the next bar becomes the
-  new anchor.
-- **NaN / infinity.** Rejected by `Candle::new` upstream.
+- **Anchor not yet set.** Returns `None` until first
+  `set_anchor()` call AND at least one subsequent bar.
+- **Zero-volume bar after anchor.** Contributes nothing; running
+  totals don't move. If every bar after the anchor has zero
+  volume, AVWAP stays `None`.
+- **Re-anchoring.** Clears running sums; next bar restarts the
+  accumulation.
+- **Reset.** Clears anchor, running sums, and the `has_emitted`
+  flag.
 
 ## Examples
 
@@ -57,56 +64,90 @@ None.
 
 ```rust
 use wickra::{AnchoredVwap, Candle, Indicator};
-let mut avw = AnchoredVwap::new();
-// caller resets on a session boundary, news event, etc.
-avw.reset();
-// feed candles after the anchor
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut av = AnchoredVwap::new();
+    av.set_anchor();
+    for i in 0..10 {
+        let b = 100.0 + f64::from(i);
+        let c = Candle::new(b, b + 0.5, b - 0.5, b, 100.0, i)?;
+        if let Some(v) = av.update(c) {
+            println!("bar {i} AVWAP = {v:.3}");
+        }
+    }
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-avw = ta.AnchoredVwap()
+
+av = ta.AnchoredVwap()
+av.set_anchor()
+# ... feed bars
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const avw = new ta.AnchoredVwap();
+const wickra = require('wickra');
+const av = new wickra.AnchoredVwap();
+av.setAnchor();
+// ... feed candles
+```
+
+### Streaming
+
+```rust
+use wickra::{AnchoredVwap, Candle, Indicator};
+
+let mut av = AnchoredVwap::new();
+av.set_anchor();
+for bar in candle_stream {
+    if let Some(v) = av.update(bar) {
+        if bar.close > v { /* trading above the anchored fair price */ }
+    }
+    if is_new_significant_event(bar) {
+        av.set_anchor();  // re-anchor at this bar
+    }
+}
 ```
 
 ## Interpretation
 
-Anchored VWAP is the **session-mean-price** computed from any
-caller-chosen reference point:
-
-- **Anchor at session open.** Identical to standard intraday VWAP.
-- **Anchor at major news event.** AVWAP shows the volume-weighted
-  average traded price since the news — a tactical "have buyers
-  defended the news price?" reference.
-- **Anchor at swing low / high.** Treats the swing point as the
-  trade reference; price above AVWAP = buyers in control of the
-  swing.
+- **Fair price since anchor.** AVWAP at the bar of an earnings
+  release tells you "is the stock trading above or below the
+  weighted-average price since earnings?". Above = bull
+  reaction; below = bear.
+- **As dynamic S/R.** AVWAP from a major swing low often acts as
+  support during pullbacks; AVWAP from a high acts as
+  resistance.
+- **Multiple anchors.** Many traders track 2-3 AVWAPs from
+  different significant events; price relative to all of them
+  defines the regime.
 
 ## Common pitfalls
 
-- **Forgetting to reset.** Without an explicit anchor, AVWAP grows
-  unbounded over the indicator's lifetime — same as a running
-  cumulative VWAP. The whole point is the caller resets.
-- **Anchoring on the *current* bar.** AVWAP is the average up to
-  the current bar including the current bar; anchoring "before"
-  the current move requires resetting at least one bar before.
+- **Forgetting to set anchor.** Without `set_anchor()`, the
+  indicator never emits. The default is no anchor.
+- **Re-anchoring mid-bar.** Clears running sums; the next bar
+  resets. Use sparingly.
+- **Vs RollingVwap.** AVWAP is unbounded-memory; RollingVwap has
+  a finite window. Pick AVWAP for "since X"; pick RollingVwap
+  for "rolling N bars".
 
 ## References
 
-Brian Shannon, *Anchored VWAP* (2009).
+- Brian Shannon, *Maximum Trading Gains with Anchored VWAP*
+  (2022) — modern practitioner treatment of AVWAP-based
+  trading systems.
 
 ## See also
 
-- [Indicator-Vwap](Indicator-Vwap) — cumulative-from-construction
-  baseline.
-- [Indicator-RollingVwap](Indicator-RollingVwap) — sliding-window
-  alternative.
+- [Vwap](Indicator-Vwap) — session-cumulative cousin.
+- [RollingVwap](Indicator-RollingVwap) — finite-window cousin.
+- [Obv](Indicator-Obv) — volume direction sibling.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

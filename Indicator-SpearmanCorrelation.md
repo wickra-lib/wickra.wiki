@@ -1,53 +1,57 @@
-# Spearman Correlation
+# Spearman Rank Correlation
 
-> Rolling Spearman rank correlation between two synchronised
-> series. Outlier-robust monotone-association measure: instead of
-> correlating raw values, correlates their ranks within the window.
+> Rolling Spearman rank correlation between two synchronised series.
+> Captures **monotonic** rather than linear association — values
+> in each channel are replaced by their ranks (mid-ranks for ties),
+> and the Pearson correlation of those ranks is reported. Robust to
+> nonlinearities that defeat Pearson.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Price Statistics                                                  |
-| Input type          | `(f64, f64)` — `(x, y)` pair per bar                              |
-| Output type         | `f64`                                                            |
-| Output range        | `[-1, +1]`                                                       |
-| Default parameters  | `period`                                                         |
-| Warmup period       | `period`                                                         |
-| Interpretation      | Monotone (not linear!) co-movement; ±1 = strict monotone         |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Price Statistics                                                     |
+| Input type          | `(f64, f64)` — `(x, y)` pair per update                              |
+| Output type         | `f64`                                                                |
+| Output range        | `[-1, +1]`                                                           |
+| Default parameters  | `period` required                                                    |
+| Warmup period       | `period`                                                             |
+| Interpretation      | Strength of monotonic relationship (linear or nonlinear)              |
 
 ## Formula
 
 ```
-ranks_x = rank x within the window     (handles ties via averaging)
-ranks_y = rank y within the window
-Spearman = Pearson(ranks_x, ranks_y)
+rx = rank(x_i)  with mid-rank tie handling
+ry = rank(y_i)  with mid-rank tie handling
+Spearman = Pearson(rx, ry)
 ```
 
-By replacing raw values with ranks before computing Pearson,
-Spearman becomes monotone-aware and outlier-robust. See
+Mid-rank tie handling assigns the average rank to tied values
+(matches scipy's default). See
 `crates/wickra-core/src/indicators/spearman_correlation.rs`.
 
 ## Parameters
 
 | Name     | Type    | Default | Constraint | Description |
 |----------|---------|---------|------------|-------------|
-| `period` | `usize` | none    | `>= 2`     | Rolling window. |
+| `period` | `usize` | none    | `> 1`      | Rolling window. |
 
 ## Inputs / Outputs
 
-`Indicator<Input = (f64, f64), Output = f64>`.
+`Indicator<Input = (f64, f64), Output = f64>`. Standard binding
+shapes.
 
 ## Warmup
 
-`warmup_period() == period`. Computation is O(period · log period)
-per update due to the in-window sort for ranks.
+`warmup_period() == period`.
 
 ## Edge cases
 
-- **All-tied input.** Ranks degenerate; Spearman = 0 (or 1 if
-  perfectly aligned).
-- **Reset.** Clears the rolling pair window.
+- **All-tied input.** Variance of ranks zero → output `0.0`.
+- **Monotone but nonlinear relationship.** Pearson may show low
+  correlation; Spearman shows `±1`.
+- **Cost.** Each update is O(period · log period) due to sort.
+- **Reset.** Clears the rolling window.
 
 ## Examples
 
@@ -55,52 +59,80 @@ per update due to the in-window sort for ranks.
 
 ```rust
 use wickra::{Indicator, SpearmanCorrelation};
-let mut s = SpearmanCorrelation::new(50)?;
-let v = s.update((0.01, 0.012));
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut s = SpearmanCorrelation::new(50)?;
+    for i in 0..100 {
+        let x = f64::from(i);
+        let y = x.powi(2);  // monotone nonlinear
+        let _ = s.update((x, y));
+    }
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
+
+x = np.arange(100, dtype=float)
+y = x ** 2
 s = ta.SpearmanCorrelation(50)
+print(s.batch(x, y)[-1])  # +1.0 (perfectly monotone)
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const s = new ta.SpearmanCorrelation(50);
+const wickra = require('wickra');
+const s = new wickra.SpearmanCorrelation(50);
+// feed x, y
+```
+
+### Streaming
+
+```rust
+use wickra::{Indicator, SpearmanCorrelation};
+
+let mut s = SpearmanCorrelation::new(252).unwrap();
+for (asset_a, asset_b) in price_stream {
+    if let Some(v) = s.update((asset_a, asset_b)) {
+        // v is rolling rank correlation — robust to nonlinearity
+    }
+}
 ```
 
 ## Interpretation
 
-Spearman catches **non-linear monotone** relationships that Pearson
-misses:
-
-- **|Spearman| > |Pearson|.** Relationship is monotone but
-  non-linear (e.g. `y = log(x)` between two positive series).
-- **|Spearman| < |Pearson|.** Relationship is dominated by outliers
-  that Pearson is over-weighting.
-- **Spearman ≈ Pearson.** Relationship is approximately linear.
-
-Use for pair-trading on noisy / fat-tailed series where Pearson
-would be misled by single ticks.
+- **Spearman ≈ +1.** Perfect monotone increasing relationship
+  (linear OR nonlinear).
+- **Spearman ≈ -1.** Perfect monotone decreasing.
+- **Vs Pearson.** Pearson detects only linear; Spearman detects
+  any monotone relationship. For two series related by `y = x²`
+  (positive x): Pearson ≈ 0.97; Spearman = 1.0.
+- **Outlier robustness.** Ranks bound outliers — Spearman is
+  more robust than Pearson to extreme values.
 
 ## Common pitfalls
 
-- **Tie-handling assumptions.** Wickra uses average-ranks for
-  ties (the standard convention).
+- **Slower than Pearson.** O(n log n) per update vs O(1).
+- **Tie handling.** Series with many tied values produce
+  ambiguous ranks; mid-rank handling is standard but other
+  conventions exist.
+- **Confusing with Kendall's tau.** Kendall's tau is another
+  rank correlation; computationally more expensive, slightly
+  different formula. Wickra implements Spearman.
 
 ## References
 
-Charles Spearman, "The Proof and Measurement of Association between
-Two Things", *American Journal of Psychology* 1904.
+- Charles Spearman, *The Proof and Measurement of Association
+  between Two Things*, *American Journal of Psychology*, 1904.
 
 ## See also
 
-- [Indicator-PearsonCorrelation](Indicator-PearsonCorrelation) —
-  linear analogue.
-- [Indicator-Beta](Indicator-Beta) — Pearson scaled by stddev
-  ratio.
+- [PearsonCorrelation](Indicator-PearsonCorrelation) — linear
+  cousin.
+- [Beta](Indicator-Beta) — regression slope (related but different).
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

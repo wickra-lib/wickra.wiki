@@ -1,42 +1,43 @@
 # Standard Error
 
-> Standard error of estimate for the rolling OLS linear fit, with
-> `n - 2` residual degrees of freedom. Measures the typical
-> deviation of price from its trend line.
+> Standard error of the rolling OLS regression line. Measures the
+> typical deviation of input values from the fitted trend line —
+> a residual-based volatility measure that filters out the trend
+> component first.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Price Statistics                                                  |
-| Input type          | `f64`                                                            |
-| Output type         | `f64`                                                            |
-| Output range        | `[0, +∞)`                                                        |
-| Default parameters  | `period`                                                         |
-| Warmup period       | `period`                                                         |
-| Interpretation      | Trend-line deviation; used as the radius for StandardErrorBands  |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Price Statistics                                                     |
+| Input type          | `f64`                                                                |
+| Output type         | `f64`                                                                |
+| Output range        | `[0, ∞)`                                                             |
+| Default parameters  | `period` required                                                    |
+| Warmup period       | `period`                                                             |
+| Interpretation      | Trend-detrended typical deviation                                     |
 
 ## Formula
 
 ```
-Fit y = a*x + b over period
-residual_t = y_t - (a*t + b)
-SE = sqrt(Σ residual_t^2 / (period - 2))
+slope    = (n·Σxy - Σx·Σy) / (n·Σxx - (Σx)²)
+SS_total = Σy² - n·ȳ²
+RSS      = SS_total - slope² · S_xx     (residual sum of squares)
+StdErr   = √(RSS / (n - 2))             (n - 2 residual d.o.f.)
 ```
 
-Denominator is `period - 2`, not `period` — the `-2` accounts for
-the two parameters of the OLS fit (slope and intercept). See
+where `S_xx = (n·Σxx - (Σx)²) / n`. See
 `crates/wickra-core/src/indicators/standard_error.rs`.
 
 ## Parameters
 
 | Name     | Type    | Default | Constraint | Description |
 |----------|---------|---------|------------|-------------|
-| `period` | `usize` | none    | `>= 3`     | Rolling window; minimum 3 (since denominator is `n - 2`). |
+| `period` | `usize` | none    | `> 2`      | Rolling window length. |
 
 ## Inputs / Outputs
 
-`Indicator<Input = f64, Output = f64>`.
+`Indicator<Input = f64, Output = f64>`. Standard binding shapes.
 
 ## Warmup
 
@@ -44,59 +45,91 @@ the two parameters of the OLS fit (slope and intercept). See
 
 ## Edge cases
 
-- **Constant input.** Residuals = 0, SE = 0.
-- **`period == 2`.** Denominator 0 → constructor rejects.
-- **Reset.** Clears the OLS state.
+- **Perfect fit.** RSS = 0 → StdErr = 0.
+- **Flat input.** SS_total = 0 → StdErr = 0.
+- **Constant input.** Same as flat.
+- **Reset.** Clears running sums.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{Indicator, StandardError};
-let mut se = StandardError::new(14)?;
+use wickra::{BatchExt, Indicator, StandardError};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let series: Vec<f64> = (0..50)
+        .map(|i| f64::from(i) * 0.5 + (f64::from(i) * 0.3).sin())
+        .collect();
+    let mut se = StandardError::new(20)?;
+    println!("row 30 = {:?}", se.batch(&series)[30]);
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-se = ta.StandardError(14)
+
+series = np.arange(50, dtype=float) * 0.5 + np.sin(np.linspace(0, 15, 50))
+se = ta.StandardError(20)
+print(se.batch(series)[30])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const se = new ta.StandardError(14);
+const wickra = require('wickra');
+const se = new wickra.StandardError(20);
+const series = Array.from({ length: 50 }, (_, i) => i * 0.5 + Math.sin(i * 0.3));
+console.log(se.batch(series)[30]);
+```
+
+### Streaming
+
+```rust
+use wickra::{Indicator, StandardError};
+
+let mut se = StandardError::new(20).unwrap();
+for px in price_stream {
+    if let Some(v) = se.update(px) {
+        // v is the trend-detrended volatility
+    }
+}
 ```
 
 ## Interpretation
 
-Standard Error is the **band-radius** for [Indicator-StandardErrorBands](Indicator-StandardErrorBands):
-
-- Small SE = price hugs the trend → channel walls tight.
-- Large SE = price scatters around the trend → channel walls wide.
-
-Also used as the denominator in t-statistic tests on the OLS
-slope — a slope is "statistically significant" when its
-magnitude exceeds ~2 SE.
+- **Trend-detrended volatility.** Unlike StdDev, StandardError
+  removes the linear trend component first. Useful when you
+  want to measure "noise around the trend" rather than "noise +
+  trend".
+- **Standard Error Bands.** Stack `±2 · StandardError` around the
+  fitted linear regression line to form regression-residual
+  bands — see [StandardErrorBands](Indicator-StandardErrorBands).
+- **Vs StdDev.** Same data with strong trend: StdDev high
+  (driven by trend), StandardError low (residual after detrending).
 
 ## Common pitfalls
 
-- **Confusing SE with StdDev.** SE measures dispersion around a
-  *trend line*; StdDev measures dispersion around the *mean*. On
-  trending data SE is much smaller than StdDev.
+- **Period interpretation.** The `period` argument here is the
+  number of bars in the regression window, not the order of
+  polynomial fit (which is fixed at linear).
+- **Cost.** Running sums make each update O(1) — well-suited
+  for streaming.
 
 ## References
 
-Statistics textbook regression measure.
+- Standard regression statistic; documented in any statistics
+  text.
 
 ## See also
 
-- [Indicator-StandardErrorBands](Indicator-StandardErrorBands) —
-  trend channel using SE as radius.
-- [Indicator-DetrendedStdDev](Indicator-DetrendedStdDev) — sibling
-  residual-dispersion (uses `n` denominator, no df correction).
-- [Indicator-RSquared](Indicator-RSquared) — fit quality.
+- [StandardErrorBands](Indicator-StandardErrorBands) — band
+  visualisation.
+- [LinearRegression](Indicator-LinearRegression) — the line itself.
+- [LinRegSlope](Indicator-LinRegSlope) — slope alone.
+- [RSquared](Indicator-RSquared) — explained-variance ratio.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.
