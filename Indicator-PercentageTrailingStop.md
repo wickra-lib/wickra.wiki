@@ -1,144 +1,167 @@
 # Percentage Trailing Stop
 
-> Simplest possible trailing stop: the long stop trails `percent`
-> below the running maximum input; the short stop trails the running
-> minimum + `percent` (mirror). Scalar-input, anchors to closes.
+> A fixed-percentage stop that ratchets with the trend and flips to
+> the opposite side on a close-through. The trail width is purely
+> proportional to the latest price, so it scales naturally across
+> instruments without re-tuning — a 5% trail behaves the same on a
+> $10 stock and a $1000 stock.
 
 ## Quick reference
 
-| Item                | Value                                                                  |
-|---------------------|------------------------------------------------------------------------|
-| Family              | Trailing Stops                                                         |
-| Input type          | `f64` (typically the close price)                                      |
-| Output type         | `f64` — the active stop level                                          |
-| Output range        | unbounded; tracks the input price scale                                |
-| Default parameters  | `percent = 5.0` (= 5%)                                                  |
-| Warmup period       | `1`                                                                    |
-| Interpretation      | Position-side-agnostic peak-trailing stop at a fixed % gap             |
+| Item                | Value                                                              |
+|---------------------|--------------------------------------------------------------------|
+| Family              | Trailing Stops                                                     |
+| Input type          | `f64` (close)                                                      |
+| Output type         | `f64` — the active stop level                                      |
+| Output range        | unbounded (price-units)                                            |
+| Default parameters  | `percent = 5.0` (`PercentageTrailingStop::classic()`)              |
+| Warmup period       | `1`                                                                |
+| Interpretation      | Stop level; flips to opposite side on close-through                |
 
 ## Formula
 
 ```
-on each input x:
-  peak = max(peak, x)
-  long_stop = peak * (1 - percent / 100)
-  emit long_stop
+step = |close| · percent / 100
+
+long:   stop_t = max(stop_{t−1}, close − step)   while close ≥ stop_{t−1}
+short:  stop_t = min(stop_{t−1}, close + step)   while close ≤ stop_{t−1}
+
+flip-to-long  on a close > prev short-stop  ->  stop = close − step
+flip-to-short on a close < prev long-stop   ->  stop = close + step
 ```
 
-Wickra exposes the **long** stop only — for a short you'd negate the
-inputs or invert the indicator manually. The stop never moves down
-(monotonically non-decreasing). See
+The first input seeds a long stop `percent` below price. Long stops
+ratchet up monotonically; short stops ratchet down monotonically. See
 `crates/wickra-core/src/indicators/percentage_trailing_stop.rs`.
 
 ## Parameters
 
 | Name      | Type  | Default | Constraint           | Description |
 |-----------|-------|---------|----------------------|-------------|
-| `percent` | `f64` | `5.0`   | finite, `> 0`        | Trailing distance as a percentage (5.0 = 5%, 2.5 = 2.5%). |
+| `percent` | `f64` | `5.0`   | finite, `> 0`        | Trail width as a percentage of the *latest* close. |
 
-`PercentageTrailingStop::classic()` constructs the 5% default.
+`PercentageTrailingStop::new` returns `Error::NonPositiveMultiplier`
+for non-finite or non-positive `percent`.
+`PercentageTrailingStop::classic()` returns the `5.0%` factory.
 
 ## Inputs / Outputs
 
-`Indicator<Input = f64, Output = f64>`. Python: `float | None`;
-Node: `number | null`.
+`Indicator<Input = f64, Output = f64>`. Python:
+`PercentageTrailingStop(percent).batch(close)` returns a 1-D
+`np.ndarray` — no warmup `NaN`s because the indicator emits on the
+first input. Node: same shape; `update(close)` returns `number`.
 
 ## Warmup
 
-`warmup_period() == 1`. The first input seeds the peak and emits
-the stop immediately.
+`warmup_period() == 1`. The first input seeds a long stop at
+`close · (1 − percent/100)` and the indicator emits immediately.
 
 ## Edge cases
 
-- **Monotonic uptrend.** Stop ratchets up tightly behind the peak,
-  always `percent`% below.
-- **Pullback.** Stop holds its value — never moves down. A pullback
-  below the stop signals the exit.
-- **Constant series.** Stop = `peak * (1 - percent/100)`; never
-  retriggers.
-- **Reset.** Clears `peak`; the next input becomes the new peak.
-- **NaN / infinity.** Silently dropped (returns last value); does not
-  advance peak.
+- **First bar.** Always seeds long with stop `percent` below seed
+  close.
+- **`close == 0.0`.** `step == 0`, so the stop equals the close.
+  The next non-zero close triggers a normal flip evaluation.
+- **Negative close.** `|close|` is used to compute `step`, so the
+  trail width stays positive for short-side equity-equivalents
+  (futures with negative prices, spread products). The indicator
+  treats the trail conceptually as one-sided per state, not on a
+  signed axis.
+- **Flat tape.** A constant close holds the stop fixed; no flip.
+- **Reset.** `reset()` clears `prev_stop` to `None` and resets the
+  side flag to long.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{Indicator, PercentageTrailingStop};
-let mut ts = PercentageTrailingStop::classic();   // 5%
-let prices = [100.0, 102.0, 105.0, 110.0, 109.0, 108.0, 105.0, 104.0];
-for p in prices {
-    let stop = ts.update(p).unwrap();
-    println!("price={}  stop={:.2}", p, stop);
+use wickra::{BatchExt, Indicator, PercentageTrailingStop};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let prices: Vec<f64> = (0..40).map(|i| 100.0 + f64::from(i)).collect();
+    let mut p = PercentageTrailingStop::classic();
+    let out = p.batch(&prices);
+    println!("row 10 = {:?}", out[10]);
+    Ok(())
 }
-```
-
-Output:
-
-```
-price=100  stop=95.00
-price=102  stop=96.90
-price=105  stop=99.75
-price=110  stop=104.50   <- peak so far
-price=109  stop=104.50   <- ratchet, no change
-price=108  stop=104.50
-price=105  stop=104.50
-price=104  stop=104.50   <- next bar below 104.50 stops you out
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-ts = ta.PercentageTrailingStop(5.0)
+
+prices = 100 + np.arange(40, dtype=float)
+p = ta.PercentageTrailingStop(5.0)
+out = p.batch(prices)
+print('warmup:', p.warmup_period())  # 1
+print('row 10:', out[10])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const ts = new ta.PercentageTrailingStop(5.0);
+const wickra = require('wickra');
+
+const p = new wickra.PercentageTrailingStop(5.0);
+const prices = Array.from({ length: 40 }, (_, i) => 100 + i);
+const out = p.batch(prices);
+console.log('row 10:', out[10]);
+```
+
+### Streaming
+
+```rust
+use wickra::{Indicator, PercentageTrailingStop};
+
+let mut p = PercentageTrailingStop::classic();
+for close in close_stream {
+    let stop = p.update(close).unwrap();
+    // The indicator's internal `long` bit is private; infer from stop position.
+    let side = if close > stop { "long" } else { "short" };
+    println!("close={close:.4}  stop={stop:.4}  side={side}");
+}
 ```
 
 ## Interpretation
 
-A percentage trailing stop is the **simplest possible exit rule** —
-no ATR, no rolling-window arithmetic, just "exit when price is `x`%
-off the high". Pros:
-
-- Trivial to explain to non-quants.
-- Currency-agnostic — works equally well on a \$10 stock and a \$70k
-  BTC.
-- Always defined; no warmup beyond the first bar.
-
-Cons:
-
-- Doesn't adapt to volatility — too tight in volatile regimes (gets
-  shaken out), too loose in quiet ones (gives back too much).
-- Pair with a volatility filter (e.g. `Atr` based) if you need both
-  simplicity *and* regime awareness.
+- **Trail width is proportional to price.** `5%` means $5 on a $100
+  stock and $50 on a $1000 stock; the indicator self-scales.
+- **Symmetric flip behaviour.** Unlike one-sided trailing exits
+  (e.g. [YoyoExit](Indicator-YoyoExit)), this indicator flips both
+  ways: a long close-through opens a short, and vice versa.
+- **Vs ATR trailing stops.** Percentage trails are constant in
+  *relative* terms; ATR trails are constant in *volatility-scaled*
+  terms. Pick percentage when the instrument's volatility is roughly
+  proportional to its price (most equities), ATR when volatility
+  regime drifts independently (commodities, futures rolls).
 
 ## Common pitfalls
 
-- **`percent` in fraction vs %.** Wickra takes the percent number
-  (5.0 for 5%), not the fraction (0.05). Mixing them produces an
-  absurdly tight 0.05% trail.
-- **Reseting between trades but not between sessions.** If you
-  reset only on flat-to-long transitions you'll still carry the
-  peak from the very first bar — usually fine, but be aware.
+- **Choosing percent without backtest evidence.** `5%` is a default,
+  not a recipe. Intraday systems may need `0.5%` - `1.0%`; weekly
+  swing systems may need `8%` - `15%`.
+- **Forgetting the flip.** Many traders think of "trailing stop" as
+  one-sided; this indicator goes short on every long-side
+  stopout. If you only want long exits and no short positions, use
+  [YoyoExit](Indicator-YoyoExit) instead.
+- **Gap risk.** A gap-down through the long stop fills you at the
+  gap close — the percentage trail provides no buffer.
 
 ## References
 
-The percentage trailing stop is the textbook "10% rule" attributed
-to Nicolas Darvas' *How I Made $2,000,000 in the Stock Market* (1960).
+- Wilder's *New Concepts in Technical Trading Systems* (1978)
+  discusses parameter-based stops; the explicit "percentage trail"
+  pattern dates to broker-side software in the 1980s.
 
 ## See also
 
-- [Indicator-StepTrailingStop](Indicator-StepTrailingStop) —
-  fixed-step-size analogue.
-- [Indicator-RenkoTrailingStop](Indicator-RenkoTrailingStop) —
-  Renko-block-anchored variant.
-- [Indicator-AtrTrailingStop](Indicator-AtrTrailingStop) —
-  volatility-adaptive variant.
+- [AtrTrailingStop](Indicator-AtrTrailingStop) — volatility-scaled
+  cousin.
+- [StepTrailingStop](Indicator-StepTrailingStop) — discrete-grid
+  cousin.
+- [SuperTrend](Indicator-SuperTrend) — `(HL2 ± mult·ATR)`-based
+  flip stop.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

@@ -1,128 +1,173 @@
 # Step Trailing Stop
 
-> Trailing stop that advances in fixed-size price steps. The stop
-> moves up by `step_size` each time the peak input has moved up by
-> at least `step_size` from the previous step level — never
-> continuously, always in discrete jumps.
+> A stop that ratchets in fixed-size discrete steps and flips to the
+> opposite side on a close-through. Quantising the stop to a multiple
+> of `step_size` keeps the level on a round-number grid, which
+> mirrors how many discretionary traders move stops by hand — in
+> $0.50, $1, or 10-pip increments. Useful when you want a "clean"
+> visible stop level for execution screens.
 
 ## Quick reference
 
-| Item                | Value                                                                |
-|---------------------|----------------------------------------------------------------------|
-| Family              | Trailing Stops                                                       |
-| Input type          | `f64` (typically the close)                                          |
-| Output type         | `f64` — the active step-stop level                                   |
-| Output range        | unbounded; tracks the input price scale                              |
-| Default parameters  | `step_size = 1.0`                                                    |
-| Warmup period       | `1`                                                                  |
-| Interpretation      | Discrete-step trailing stop; ignores sub-step noise                  |
+| Item                | Value                                                                  |
+|---------------------|------------------------------------------------------------------------|
+| Family              | Trailing Stops                                                         |
+| Input type          | `f64` (close)                                                          |
+| Output type         | `f64` — the snapped stop level                                         |
+| Output range        | unbounded (price-units, snapped to `step_size`-grid)                   |
+| Default parameters  | `step_size = 1.0` (`StepTrailingStop::classic()`)                      |
+| Warmup period       | `1`                                                                    |
+| Interpretation      | Stop on a round-number grid; flips to opposite side on close-through   |
 
 ## Formula
 
 ```
-on each input x:
-  peak = max(peak, x)
-  while peak - stop >= 2 * step_size:
-      stop += step_size
-  emit stop
+long:   target = close − step_size
+        stop_t = max(stop_{t−1}, floor(target / step_size) · step_size)
+                 while close ≥ stop_{t−1}
+
+short:  target = close + step_size
+        stop_t = min(stop_{t−1}, ceil(target / step_size) · step_size)
+                 while close ≤ stop_{t−1}
+
+flip-to-long  on close > prev short-stop
+    -> stop = floor((close − step) / step) · step
+flip-to-short on close < prev long-stop
+    -> stop = ceil((close + step) / step) · step
 ```
 
-`stop` is initialised on the first input as `x - step_size` so the
-first stop sits one step below the seed. Each time the peak has
-walked up by at least two full step sizes from the stop, the stop
-jumps up by one step. See
+The `floor` / `ceil` operations snap the stop to the nearest grid
+line below (long) or above (short) the raw target. See
 `crates/wickra-core/src/indicators/step_trailing_stop.rs`.
 
 ## Parameters
 
-| Name        | Type  | Default | Constraint        | Description |
-|-------------|-------|---------|-------------------|-------------|
-| `step_size` | `f64` | `1.0`   | finite, `> 0`     | Absolute price step the stop advances by. |
+| Name        | Type  | Default | Constraint           | Description |
+|-------------|-------|---------|----------------------|-------------|
+| `step_size` | `f64` | `1.0`   | finite, `> 0`        | Grid spacing in price units. |
 
-`StepTrailingStop::classic()` constructs the 1.0 default.
+`StepTrailingStop::new` returns `Error::NonPositiveMultiplier` for
+non-finite or non-positive `step_size`.
+`StepTrailingStop::classic()` returns the `step_size = 1.0` factory.
 
 ## Inputs / Outputs
 
-`Indicator<Input = f64, Output = f64>`. Python: `float | None`; Node:
-`number | null`.
+`Indicator<Input = f64, Output = f64>`. Python:
+`StepTrailingStop(step).batch(close)` returns a 1-D `np.ndarray`
+without warmup `NaN`s. Node: same shape; `update(close)` returns
+`number`.
 
 ## Warmup
 
-`warmup_period() == 1`.
+`warmup_period() == 1`. The first input seeds a long stop one step
+below the snapped close.
 
 ## Edge cases
 
-- **Sub-step pullbacks.** Once a step is taken, a pullback smaller
-  than `step_size` does not move the stop down.
-- **Large jump.** A peak that jumps up by 5× `step_size` advances
-  the stop by 4 steps in a single bar (the loop runs until the
-  invariant `peak - stop < 2 * step_size` holds).
-- **Reset.** Clears the peak and stop.
-- **NaN / infinity.** Silently dropped.
+- **First bar.** Seeds long at `floor((close − step) / step) · step`.
+  This is the snapped level *below* the first close.
+- **Close exactly on a grid line.** `floor` snaps a long stop down
+  one grid; `ceil` snaps a short stop up one grid. The stop never
+  coincides with the close.
+- **Step too large.** If `step_size` exceeds the typical bar-range,
+  the stop barely moves between flips. Sanity-check `step_size` is
+  on the order of `ATR(14)` or smaller for the instrument.
+- **Negative close.** Treated normally — the `step_size` grid extends
+  symmetrically across zero.
+- **Reset.** `reset()` clears `prev_stop` to `None` and resets the
+  side flag to long.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{Indicator, StepTrailingStop};
-let mut ts = StepTrailingStop::new(1.0)?;
-let prices = [100.0, 102.0, 103.5, 105.0, 104.5, 106.0, 105.5];
-for p in prices {
-    println!("price={}  stop={}", p, ts.update(p).unwrap());
+use wickra::{BatchExt, Indicator, StepTrailingStop};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let prices: Vec<f64> = (0..20).map(|i| 100.0 + f64::from(i) * 0.7).collect();
+    let mut s = StepTrailingStop::new(1.0)?;
+    let out = s.batch(&prices);
+    println!("first 5 stops: {:?}", &out[..5]);
+    Ok(())
 }
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-ts = ta.StepTrailingStop(1.0)
+
+prices = 100 + np.arange(20, dtype=float) * 0.7
+s = ta.StepTrailingStop(1.0)
+out = s.batch(prices)
+print(out[:5])  # snapped to integer grid below close
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const ts = new ta.StepTrailingStop(1.0);
+const wickra = require('wickra');
+const s = new wickra.StepTrailingStop(1.0);
+const prices = Array.from({ length: 20 }, (_, i) => 100 + i * 0.7);
+console.log(s.batch(prices).slice(0, 5));
+```
+
+### Streaming
+
+```rust
+use wickra::{Indicator, StepTrailingStop};
+
+let mut s = StepTrailingStop::new(0.5).unwrap();
+for close in close_stream {
+    let stop = s.update(close).unwrap();
+    // Snapped to the 0.5 grid; ratchets in 0.5 steps as price advances.
+}
 ```
 
 ## Interpretation
 
-Step trailing stop is the **noise-filter alternative** to a
-continuous trailer:
-
-- **Discrete jumps** make the stop behave more like a manual trader's
-  mental model ("I'll move my stop up by \$1 every time the stock is
-  \$2 above it").
-- **Ignores intra-step wobble**, so you don't get whipsawed by ticks
-  that briefly touch a continuously-trailing stop.
-- **Trade-off:** the stop can lag a fast move by up to one full step,
-  giving back more profit than an ATR-based trailer would.
-
-Choose `step_size` to be a few times the typical bar range — too
-small and it behaves like a continuous trailer; too large and the
-stop barely moves.
+- **Round-number stops.** The output sits on a known grid; useful
+  for instruments where round-number levels carry psychological
+  weight (e.g. SPX with `step_size = 5`, EUR/USD with `step_size =
+  0.001`).
+- **Lower trail-jitter.** Unlike a percentage or ATR trail that
+  micro-adjusts every bar, this stop only moves when the snapped
+  target advances by a full step. The visible stop level is stable
+  across many bars in mild trends.
+- **Vs Renko stops.** `RenkoTrailingStop` also moves in fixed-size
+  increments but anchors to a separate "brick" register; Step trails
+  the raw price more directly. Renko ignores intra-brick noise more
+  aggressively.
 
 ## Common pitfalls
 
-- **`step_size = 0`.** Returns `Error::InvalidPeriod`; not allowed.
-- **Currency-relative `step_size` on cross-asset strategies.** A
-  `step_size = 1.0` is huge on EUR/USD (4 pips) and tiny on BTC ($1
-  out of $70k). Normalise per asset.
+- **Mismatched `step_size`.** Setting `step_size = 1.0` on EUR/USD
+  (where 1.0 is ~100 big-figure pips) effectively disables the
+  trail. Always pick a step that is small relative to the typical
+  daily range.
+- **Round-number coincidence.** Two close consecutive flips can
+  both land on the same grid line, producing a stop that "doesn't
+  move" — this is correct behaviour but can confuse manual chart
+  reading.
+- **Side-flip false-positive.** A spike that touches the prior
+  long-stop grid line by `1 tick` flips to short; on next-bar mean
+  reversion the indicator flips back to long. Use this indicator
+  on bar-close logic only, not on intra-bar ticks.
 
 ## References
 
-Fixed-step trailing stops are folk-knowledge floor-trader practice;
-the recursive "while peak − stop ≥ 2·step" form is the textbook
-"chair-stop" rule in Larry Williams' early-1980s trading manuals.
+- Practitioner pattern, no single canonical reference. Implemented
+  here against the round-number-grid convention used in commercial
+  charting packages (TradeStation, MetaTrader).
 
 ## See also
 
-- [Indicator-PercentageTrailingStop](Indicator-PercentageTrailingStop)
-  — percentage-distance analogue.
-- [Indicator-RenkoTrailingStop](Indicator-RenkoTrailingStop) —
-  block-confirmation analogue with reversal-block tolerance.
-- [Indicator-AtrTrailingStop](Indicator-AtrTrailingStop) —
-  volatility-adaptive analogue.
+- [PercentageTrailingStop](Indicator-PercentageTrailingStop) —
+  continuous % cousin.
+- [RenkoTrailingStop](Indicator-RenkoTrailingStop) — brick-anchored
+  step cousin.
+- [AtrTrailingStop](Indicator-AtrTrailingStop) — volatility-scaled
+  trail.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

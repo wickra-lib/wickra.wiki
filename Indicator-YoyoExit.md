@@ -1,131 +1,187 @@
 # Yo-Yo Exit
 
-> Trailing stop anchored to the position's running peak (in a long)
-> or trough (in a short) minus / plus `multiplier * ATR(period)`.
-> Differs from [`Indicator-VoltyStop`](Indicator-VoltyStop) in
-> anchoring to the high-water mark of the trade rather than the
-> current close.
+> ATR-based long-only trailing stop that "yo-yos" in and out of the
+> market: when price closes below the trail it exits, and when price
+> recovers `multiplier · ATR` above the same trail it re-enters
+> long. The emitted level is always the *trail itself* (not a
+> flip-to-short stop), so a consumer reads a single line on the
+> chart and toggles the position depending on which side of it the
+> close sits.
 
 ## Quick reference
 
-| Item                | Value                                                                |
-|---------------------|----------------------------------------------------------------------|
-| Family              | Trailing Stops                                                       |
-| Input type          | `Candle` (uses `high`, `low`, `close`)                              |
-| Output type         | `f64` — the active stop level                                        |
-| Output range        | unbounded; tracks the input price scale                              |
-| Default parameters  | `atr_period = 14`, `multiplier = 2.0`                                |
-| Warmup period       | `atr_period`                                                         |
-| Interpretation      | High-water-mark trailing stop; flips on close crossings              |
+| Item                | Value                                                                       |
+|---------------------|-----------------------------------------------------------------------------|
+| Family              | Trailing Stops                                                              |
+| Input type          | `Candle`                                                                    |
+| Output type         | `f64` — the active trail level                                              |
+| Output range        | unbounded (price-units)                                                     |
+| Default parameters  | `atr_period = 14`, `multiplier = 2.0` (`YoyoExit::classic()`)              |
+| Warmup period       | `atr_period + 1`                                                            |
+| Interpretation      | Long-only trailing stop with passive re-entry trigger above the trail       |
 
 ## Formula
 
 ```
-on each bar:
-  atr = ATR(atr_period)
-  if state == long:
-      peak = max(peak, high)
-      stop = peak - multiplier * atr
-      if close < stop: flip to short, trough = low
-  else (short):
-      trough = min(trough, low)
-      stop = trough + multiplier * atr
-      if close > stop: flip to long, peak = high
+band = multiplier · ATR(atr_period)
+
+in-trade (currently long):
+    trail_t = max(trail_{t−1}, close − band)
+    exit when close < trail_t  ->  flip to "out"
+
+out (sidelined):
+    trail held flat at the last in-trade level
+    re-enter when close > trail + band  ->  flip to "in-trade"
+    on re-entry: trail = close − band (reseat anchor on the new entry)
 ```
 
-The "yo-yo" name comes from the symmetry: the stop is tethered to the
-*best* point of the trade so far, not the most-recent close. See
-`crates/wickra-core/src/indicators/yoyo_exit.rs`.
+Unlike a flipping ATR trailing stop, the Yo-Yo only takes longs and
+treats the off-period as a "wait until price proves itself again"
+phase. See `crates/wickra-core/src/indicators/yoyo_exit.rs`.
 
 ## Parameters
 
-| Name         | Type    | Default | Constraint            | Description |
-|--------------|---------|---------|-----------------------|-------------|
-| `atr_period` | `usize` | `14`    | `> 0`                 | Period for ATR. |
-| `multiplier` | `f64`   | `2.0`   | finite, `> 0`         | ATR multiplier defining the stop distance from peak/trough. |
+| Name         | Type    | Default | Constraint           | Description |
+|--------------|---------|---------|----------------------|-------------|
+| `atr_period` | `usize` | `14`    | `> 0`                | Period of the underlying ATR. |
+| `multiplier` | `f64`   | `2.0`   | finite, `> 0`        | Trail distance in ATRs (also the re-entry threshold above the held trail). |
 
-`YoyoExit::classic()` constructs the `(14, 2.0)` default.
+`YoyoExit::new` returns `Error::PeriodZero` for `atr_period == 0`
+and `Error::NonPositiveMultiplier` for non-finite or non-positive
+`multiplier`. `YoyoExit::classic()` returns the `(14, 2.0)` factory.
 
 ## Inputs / Outputs
 
-`Indicator<Input = Candle, Output = f64>`. Python: `float | None`;
-Node: `number | null`.
+`Indicator<Input = Candle, Output = f64>`. Python: returns a 1-D
+`np.ndarray` with `NaN` in the warmup prefix. Node: same shape;
+`update(candle)` returns `number | null`.
+
+The output is the *trail level*. The active "in vs out" position
+state is internal — callers infer it by comparing the close to the
+emitted trail.
 
 ## Warmup
 
-`warmup_period() == atr_period`.
+`warmup_period() == atr_period + 1`. The inner ATR needs
+`atr_period` bars to seed; on the next bar the trail is initialised
+and the first level is emitted.
 
 ## Edge cases
 
-- **Constant series.** ATR = 0, stop sits at the peak / trough; first
-  non-flat bar flips state.
-- **Distinction from Volty Stop.** Yo-Yo anchors to the *peak* of the
-  trade; Volty Stop anchors to the *close*. Yo-Yo's stop usually sits
-  further from the close in a strong trend.
-- **Reset.** Clears ATR, peak/trough, stop, state.
-- **NaN / infinity.** Rejected by `Candle::new` upstream.
+- **First emission.** Seeds in-trade with trail at `close − band`.
+- **Long-only.** The indicator never goes short; it just sits
+  sidelined.
+- **Trail held flat while out.** While sidelined, the emitted level
+  stays at whatever the trail was on exit — it does not float with
+  price. Re-entry needs the close to push `multiplier · ATR` above
+  that frozen level.
+- **Reset.** `reset()` clears the inner ATR, the trail, and forces
+  the next entry to be a fresh seed (`in_trade = true`).
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{Candle, Indicator, YoyoExit};
-let mut yo = YoyoExit::classic();
+use wickra::{BatchExt, Candle, Indicator, YoyoExit};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let candles: Vec<Candle> = (0..80)
+        .map(|i| {
+            let b = 100.0 + f64::from(i);
+            Candle::new(b, b + 2.0, b - 2.0, b + 1.0, 10.0, i64::from(i)).unwrap()
+        })
+        .collect();
+    let mut yo = YoyoExit::classic();
+    println!("row 25 trail = {:?}", yo.batch(&candles)[25]);
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
+
+n = 80
+base = 100 + np.arange(n, dtype=float)
 yo = ta.YoyoExit(14, 2.0)
+out = yo.batch(base + 2, base - 2, base + 1)
+print('warmup:', yo.warmup_period())  # 15
+print('row 25:', out[25])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const yo = new ta.YoyoExit(14, 2.0);
+const wickra = require('wickra');
+const yo = new wickra.YoyoExit(14, 2.0);
+const n = 80;
+const base = Array.from({ length: n }, (_, i) => 100 + i);
+const out = yo.batch(
+  base.map(b => b + 2),
+  base.map(b => b - 2),
+  base.map(b => b + 1),
+);
+console.log('row 25:', out[25]);
+```
+
+### Streaming
+
+```rust
+use wickra::{Candle, Indicator, YoyoExit};
+
+let mut yo = YoyoExit::classic();
+for bar in candle_stream {
+    if let Some(trail) = yo.update(bar) {
+        let position = if bar.close > trail { "long" } else { "flat" };
+        println!("trail={trail:.4}  position={position}");
+    }
+}
 ```
 
 ## Interpretation
 
-Yo-Yo Exit gives you the **chandelier-exit semantic** with explicit
-state-flipping baked in:
+The Yo-Yo Exit is a **single-line long/flat regime indicator**:
 
-- In a long, the stop ratchets *up* with each new peak; price has to
-  fall `multiplier * ATR` from the highest point of the trade to stop
-  you out.
-- In a short, mirror.
+- **close > trail.** Position is long; ride the trend.
+- **close < trail.** Position is flat; wait for the re-entry trigger.
+- **Re-entry.** Only fires when close pushes a full `multiplier · ATR`
+  above the held trail. This buffer keeps you from re-entering on
+  every two-bar bounce.
 
-Preferred over Volty Stop when you want the stop to lock in
-unrealised gains during impulsive moves — Volty's close-anchored
-stop "follows price down" during pullbacks, Yo-Yo's peak-anchored
-stop does not.
+Useful for trend-following systems that want a single, ATR-scaled
+stop level for both exit *and* re-entry — without the complication
+of going short.
 
 ## Common pitfalls
 
-- **Confusing Yo-Yo with Volty.** Both use `multiplier * ATR`, but
-  Yo-Yo's anchor is the trade peak/trough; Volty's is the close.
-  Different exit behaviour in pullbacks.
-- **Using too-tight `multiplier`.** Below ~1.5 the stop trails so
-  close to the high-water mark that any normal-volatility pullback
-  triggers it.
+- **Treating the trail like a flip-to-short stop.** Yo-Yo never
+  shorts; reading the emitted level as "go short below this" will
+  inject phantom trades that the indicator never intended.
+- **Re-entry hysteresis surprise.** Because re-entry needs
+  `multiplier · ATR` above the held trail, a sharp v-shaped
+  reversal can leave you waiting on the sidelines for several bars
+  after price has visually recovered. This is intentional — it
+  filters chop.
+- **Multiplier symmetry.** The same `multiplier` controls both the
+  trail distance and the re-entry threshold. If you want them
+  decoupled, this indicator is not the right tool — consider a
+  custom state machine.
 
 ## References
 
-The peak-anchored ATR trailing stop is the textbook *Chandelier Exit*
-(Charles Le Beau, *Computerized Trading Manual*, 1995). Wickra
-distinguishes the bidirectional state-flipping variant as "Yo-Yo Exit"
-from the no-flip [Indicator-ChandelierExit](Indicator-ChandelierExit)
-to disambiguate the two.
+- Common practitioner pattern; popularised in trend-following
+  discretionary trading communities. No single canonical
+  publication.
 
 ## See also
 
-- [Indicator-ChandelierExit](Indicator-ChandelierExit) — no-flip
-  one-direction variant.
-- [Indicator-VoltyStop](Indicator-VoltyStop) — close-anchored
-  state-flipping variant.
-- [Indicator-AtrTrailingStop](Indicator-AtrTrailingStop) — simpler
-  scalar-input ATR stop.
+- [Atr](Indicator-Atr) — the underlying volatility unit.
+- [AtrTrailingStop](Indicator-AtrTrailingStop) — bidirectional
+  cousin (flips short instead of going flat).
+- [VoltyStop](Indicator-VoltyStop) — extreme-anchored ATR variant.
+- [SuperTrend](Indicator-SuperTrend) — symmetric `HL2 ± mult·ATR`
+  flip-based stop.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

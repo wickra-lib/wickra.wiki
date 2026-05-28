@@ -1,68 +1,78 @@
 # HiLo Activator
 
-> Robert Krausz's two-state trailing stop. Trails the rolling
-> `period`-bar high while the system is short, and the rolling
-> `period`-bar low while it's long; flips state when the close
-> crosses the active stop.
+> Robert Krausz's adaptation of the Raschke / Connors "HiLo" rule,
+> popularised by Toby Crabel. Two simple moving averages — of the
+> high and of the low — bracket price; the trailing stop for a long
+> sits at the SMA-of-low, and for a short at the SMA-of-high. A
+> minimal, parameter-light trailing-stop / regime-switch indicator
+> with no ATR and no multiplier.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Trailing Stops                                                   |
-| Input type          | `Candle` (uses `high`, `low`, `close`)                          |
-| Output type         | `f64` — the current active stop level                            |
-| Output range        | unbounded; tracks the input price scale                          |
-| Default parameters  | `period = 3`                                                     |
-| Warmup period       | `period`                                                         |
-| Interpretation      | Stop level for the active position; flips on close crossings     |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Trailing Stops                                                       |
+| Input type          | `Candle` (uses `high`, `low`, `close`)                               |
+| Output type         | `f64` — the active stop level                                        |
+| Output range        | unbounded (price-units)                                              |
+| Default parameters  | `period` is required; Crabel's common choice is `3`                  |
+| Warmup period       | `period + 1` (SMAs fill at `period`; first signal compares to `prev`)|
+| Interpretation      | Active trailing stop; flips when close crosses the opposite SMA      |
 
 ## Formula
 
-```
-state = long | short
-on each bar:
-  high_n = max(high over last `period` bars)
-  low_n  = min(low  over last `period` bars)
+Two parallel SMAs over the high and low series:
 
-  if state == long:
-      stop = low_n
-      if close < stop:   state = short
-  else (short):
-      stop = high_n
-      if close > stop:   state = long
-emit stop
+```
+hi_sma_t = SMA(high, period)_t        // potential short stop
+lo_sma_t = SMA(low,  period)_t        // potential long stop
 ```
 
-The default `period = 3` is Krausz's published value for daily-bar
-trend-following. See `crates/wickra-core/src/indicators/hilo_activator.rs`.
+The state machine compares the close to the *previous* bar's SMAs
+to avoid look-ahead:
+
+```
+long  while close > hi_sma_{t−1}  ->  emit lo_sma_{t−1}
+short while close < lo_sma_{t−1}  ->  emit hi_sma_{t−1}
+else: hold the previously active side
+```
+
+The first input that fills the SMA window seeds a long. See
+`crates/wickra-core/src/indicators/hilo_activator.rs`.
 
 ## Parameters
 
 | Name     | Type    | Default | Constraint | Description |
 |----------|---------|---------|------------|-------------|
-| `period` | `usize` | `3`     | `> 0`      | Rolling-window length for the high / low envelope. |
+| `period` | `usize` | none    | `> 0`      | SMA window for both the high and low SMAs. |
 
-`HiLoActivator::classic()` constructs the 3-period default.
+`HiLoActivator::new` returns `Error::PeriodZero` for `period == 0`.
 
 ## Inputs / Outputs
 
-`Indicator<Input = Candle, Output = f64>`. Python returns
-`float | None`; Node returns `number | null`.
+`Indicator<Input = Candle, Output = f64>`. Python:
+`HiLoActivator(period).batch(high, low, close)` returns a 1-D
+`np.ndarray` with `NaN` for the warmup prefix. Node:
+`HiLoActivator(period).batch(...)` returns `Array<number>`;
+`update(candle)` returns `number | null`.
 
 ## Warmup
 
-`warmup_period() == period`. The first emitted value comes once
-`period` bars have been ingested.
+`warmup_period() == period + 1`. The SMAs fill at exactly `period`
+candles; the state-machine compares to the *previous* bar's SMAs, so
+the first signal lands one bar later, on candle `period + 1`.
 
 ## Edge cases
 
-- **Constant series.** Stop converges to the constant price and
-  state never flips.
-- **Gap through stop.** A bar that gaps below the long stop flips the
-  state immediately on that bar; the next bar trails the new short
-  stop from the rolling high.
-- **Reset.** Clears the rolling window and state cache.
+- **Constant candles.** `hi_sma == lo_sma == close` after warmup;
+  neither flip condition triggers, the active side stays long, and
+  the emitted stop equals the SMA of the low — which is constant
+  too.
+- **Flat ranges.** If `close == hi_sma_{t−1}` (no strict inequality)
+  the state machine does *not* flip — it holds the current side.
+- **Reset.** `reset()` clears both SMA buffers, both running sums,
+  the previous-SMA cache, and the `long` / `started` flags. The next
+  `update` re-seeds.
 - **NaN / infinity.** Rejected by `Candle::new` upstream.
 
 ## Examples
@@ -70,62 +80,112 @@ trend-following. See `crates/wickra-core/src/indicators/hilo_activator.rs`.
 ### Rust
 
 ```rust
-use wickra::{Candle, HiLoActivator, Indicator};
-let mut hl = HiLoActivator::classic();
-for (i, (h, l, c)) in [(105.0, 100.0, 103.0), (107.0, 102.0, 106.0),
-                       (108.0, 104.0, 105.0), (107.5, 103.0, 104.0)].iter().enumerate() {
-    let cd = Candle::new(*c, *h, *l, *c, 1.0, i as i64).unwrap();
-    if let Some(stop) = hl.update(cd) {
-        println!("bar {i}: stop = {}", stop);
-    }
+use wickra::{BatchExt, Candle, HiLoActivator, Indicator};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let candles: Vec<Candle> = (0..40)
+        .map(|i| {
+            let b = 100.0 + f64::from(i);
+            Candle::new(b, b + 1.0, b - 1.0, b, 10.0, i64::from(i)).unwrap()
+        })
+        .collect();
+    let mut hl = HiLoActivator::new(3)?;
+    let out = hl.batch(&candles);
+    println!("row 10 stop = {:?}", out[10]);
+    Ok(())
 }
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
+
+n = 40
+base = 100 + np.arange(n, dtype=float)
+high = base + 1.0
+low  = base - 1.0
+close = base
+
 hl = ta.HiLoActivator(3)
-# Drives stop levels per bar; flips on close crossings.
+out = hl.batch(high, low, close)
+print('warmup:', hl.warmup_period())  # 4
+print('row 10:', out[10])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const hl = new ta.HiLoActivator(3);
+const wickra = require('wickra');
+
+const n = 40;
+const base = Array.from({ length: n }, (_, i) => 100 + i);
+const high = base.map(b => b + 1);
+const low  = base.map(b => b - 1);
+const close = base;
+
+const hl = new wickra.HiLoActivator(3);
+const out = hl.batch(high, low, close);
+console.log('row 10:', out[10]);
+```
+
+### Streaming
+
+```rust
+use wickra::{Candle, HiLoActivator, Indicator};
+
+let mut hl = HiLoActivator::new(3).unwrap();
+for bar in candle_stream {
+    if let Some(stop) = hl.update(bar) {
+        if bar.close < stop { /* long stopped out — flip-to-short next bar */ }
+    }
+}
 ```
 
 ## Interpretation
 
-HiLo is a **regime-aware** trailing stop:
-
-- **Long state.** Stop sits below at the rolling `period`-low. A close
-  *below* the stop flips to short.
-- **Short state.** Stop sits above at the rolling `period`-high. A
-  close *above* flips to long.
-
-Useful as a no-decision-needed system exit — the indicator tells you
-both where the stop is and which side of the market you should be on.
+- **Stop trailing.** When long, the emitted level is the SMA of
+  recent lows — a relatively tight, fast-following stop. When short,
+  it's the SMA of recent highs.
+- **Trend regime filter.** Many systems do not use HiLo as a stop at
+  all; they read the *side* (long vs short) to gate trend-following
+  entries. "Trade only longs while HiLo is on the long side" is the
+  Crabel-style rule of thumb.
+- **Vs ATR-based trailing stops.** HiLo has no volatility scaling —
+  the trail width is whatever `SMA(high) − SMA(low)` happens to be,
+  which is roughly proportional to recent range but not equal to
+  ATR. Faster to react in tight ranges, slower in volatile sprints.
 
 ## Common pitfalls
 
-- **`period = 1`.** Stop equals the previous bar's high/low,
-  flipping on every minor reversal — too tight for any real trend.
-- **Comparing the stop to intrabar prices.** The state-flip uses the
-  *close*; intrabar prints below the long stop don't flip the state
-  until the bar closes.
+- **Treating the stop as a hard exit.** The state machine flips only
+  on a close-through of the *opposite* SMA, not on a close-through
+  of the emitted stop. Backtests that exit "when close crosses the
+  emitted level" will not match the indicator's internal regime
+  bit.
+- **Short windows are noisy.** `period = 3` (Crabel's choice) is
+  aggressive — it whips on any 2-3 bar pullback. Lengthen to 5-9 for
+  smoother behaviour on liquid instruments.
+- **Reset on session boundaries.** The SMA buffers are not session-
+  aware. If you trade intraday sessions distinct from each other,
+  call `reset()` at session start.
 
 ## References
 
-Robert Krausz, *A W.D. Gann Treasure Discovered* (1998) describes the
-HiLo activator as part of his Gann-derived day-trading system.
+- Toby Crabel, *Day Trading with Short Term Price Patterns and
+  Opening Range Breakout* (1990) — the canonical Crabel treatment
+  of HiLo-style state-machines.
+- Linda Bradford Raschke & Lawrence Connors, *Street Smarts:
+  High-Probability Short-Term Trading Strategies* (1995) — the
+  original HiLo rule that Crabel and Krausz adapted.
 
 ## See also
 
-- [Indicator-SuperTrend](Indicator-SuperTrend) — ATR-anchored
-  alternative state-flipping trailing stop.
-- [Indicator-Psar](Indicator-Psar) — acceleration-factor trailing stop.
-- [Indicator-ChandelierExit](Indicator-ChandelierExit) — ATR
-  trailing stop without state flips.
+- [Donchian](Indicator-Donchian) — sibling rolling-window indicator
+  that uses min/max rather than SMA.
+- [DonchianStop](Indicator-DonchianStop) — sibling trailing-stop on
+  the same rolling-window basis.
+- [AtrTrailingStop](Indicator-AtrTrailingStop) — ATR-anchored
+  alternative.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.
