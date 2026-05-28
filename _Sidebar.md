@@ -192,3 +192,18 @@
 - [WoodiePivots](Indicator-WoodiePivots)
 - [ZigZag](Indicator-ZigZag)
 
+### DeMark
+
+- [TdCombo](Indicator-TdCombo)
+- [TdCountdown](Indicator-TdCountdown)
+- [TdDeMarker](Indicator-TdDeMarker)
+- [TdDifferential](Indicator-TdDifferential)
+- [TdLines](Indicator-TdLines)
+- [TdOpen](Indicator-TdOpen)
+- [TdPressure](Indicator-TdPressure)
+- [TdRangeProjection](Indicator-TdRangeProjection)
+- [TdRei](Indicator-TdRei)
+- [TdRiskLevel](Indicator-TdRiskLevel)
+- [TdSequential](Indicator-TdSequential)
+- [TdSetup](Indicator-TdSetup)
+
