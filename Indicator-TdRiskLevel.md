@@ -1,125 +1,178 @@
 # TD Risk Level
 
-> DeMark's protective-stop level for positions taken on a completed
-> Setup. The stop sits at the lowest true-low (for a long taken on a
-> buy Setup) or highest true-high (short on a sell Setup) of the
-> setup-window bars, plus / minus the same bar's TR. Acts as the
-> companion stop indicator to TD Setup / TD Sequential.
+> Tom DeMark's protective-stop levels derived from setup extremes.
+> Computes a quantitative stop level for trades taken on the back
+> of a completed setup, using the bar that made the most-extreme
+> price during the setup run and that bar's true range. Buy risk
+> sits one true-range below the lowest low of the buy setup; sell
+> risk one true-range above the highest high of the sell setup.
 
 ## Quick reference
 
-| Item                | Value                                                                                |
-|---------------------|--------------------------------------------------------------------------------------|
-| Family              | DeMark                                                                               |
-| Input type          | `Candle` (uses `high`, `low`, `close`)                                              |
-| Output type         | `TdRiskLevelOutput { long_stop, short_stop: f64 }` (`NaN` until first setup completes) |
-| Output range        | unbounded; tracks price scale                                                        |
-| Default parameters  | `lookback = 4`, `target = 9`                                                         |
-| Warmup period       | `lookback + 1`                                                                       |
-| Interpretation      | Protective stop for long (after buy setup) or short (after sell setup) positions     |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | DeMark                                                               |
+| Input type          | `Candle`                                                             |
+| Output type         | `TdRiskLevelOutput { buy_risk, sell_risk }`                          |
+| Output range        | unbounded (price-units), or `NaN`                                    |
+| Default parameters  | `lookback = 4`, `target = 9` (same as TdSetup)                       |
+| Warmup period       | `lookback + 1`                                                       |
+| Interpretation      | Quantitative stop level for setup-driven entries                      |
 
 ## Formula
 
 ```
-on every completed buy setup:
-    bar_with_lowest_true_low = argmin(true_low) of the setup bars
-    long_stop = true_low_of_that_bar - true_range_of_that_bar
-on every completed sell setup:
-    bar_with_highest_true_high = argmax(true_high) of the setup bars
-    short_stop = true_high_of_that_bar + true_range_of_that_bar
+For a completed buy setup:
+    low_extreme_bar = bar with the lowest low among the setup's 9 bars
+    tr_extreme     = true_range of that bar
+                   = max(high - low,
+                         |high - prev_close|,
+                         |low - prev_close|)
+    buy_risk = low_extreme_bar.low - tr_extreme
+
+For a completed sell setup (mirror):
+    high_extreme_bar = bar with the highest high among the setup's 9 bars
+    tr_extreme       = true_range of that bar
+    sell_risk = high_extreme_bar.high + tr_extreme
 ```
 
-The stop equals "the most extreme bar of the setup, extended by one
-TR on the same side" — a DeMark-canonical placement that allows for
-one extra bar of noise beyond the setup extreme. Both fields are
-`NaN` until the first matching setup completes. See
+Either field is `f64::NAN` until the first setup in that direction
+completes. Once set, the level stays until the next setup in that
+direction completes. See
 `crates/wickra-core/src/indicators/td_risk_level.rs`.
 
 ## Parameters
 
-| Name       | Type    | Default | Description |
-|------------|---------|---------|-------------|
-| `lookback` | `usize` | `4`     | Setup-phase close-vs-close lookback. |
-| `target`   | `usize` | `9`     | Setup target count. |
+| Name       | Type    | Default | Constraint | Description |
+|------------|---------|---------|------------|-------------|
+| `lookback` | `usize` | `4`     | `> 0`      | Setup-phase close-vs-close lookback. |
+| `target`   | `usize` | `9`     | `> 0`      | Setup completion target. |
 
-`TdRiskLevel::classic()` constructs `(4, 9)`.
+`TdRiskLevel::new` returns `Error::PeriodZero` for zero arguments.
 
 ## Inputs / Outputs
 
-`Indicator<Input = Candle, Output = TdRiskLevelOutput>`. Python:
-2-tuple `(long_stop, short_stop)`; Node:
-`{ longStop, shortStop } | null`.
+`Indicator<Input = Candle, Output = TdRiskLevelOutput>` with two
+fields (`buy_risk`, `sell_risk`).
+
+- **Python.** `(n, 2)` `float64` array, columns
+  `[buy_risk, sell_risk]` with `NaN`-filled warmup.
+- **Node.** Flat `number[]` of length `n * 2`, interleaved.
 
 ## Warmup
 
-`warmup_period() == lookback + 1`. Both `long_stop` and `short_stop`
-are `NaN` until the first matching setup completes.
+`warmup_period() == lookback + 1`. Until at least one setup
+completes in each direction, the corresponding field is `NaN`.
 
 ## Edge cases
 
-- **`NaN` until first setup of that side.** Mask out the field
-  before using it.
-- **Reset.** Clears the running risk levels.
+- **No setup completed yet.** Both fields are `NaN`.
+- **True range using previous close.** The implementation
+  correctly uses the *prior* bar's close, not the extreme bar's
+  own close, in the true-range calculation — matching DeMark's
+  published methodology.
+- **NaN comparison.** Downstream code must explicitly check
+  `is_nan()` before using the level.
+- **Reset.** Clears all internal state.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{Candle, Indicator, TdRiskLevel};
-let mut trl = TdRiskLevel::classic();
-let o = trl.update(candle).unwrap();
-if !o.long_stop.is_nan() && in_long_position {
-    if candle.close < o.long_stop {
-        // protective stop hit
+use wickra::{BatchExt, Candle, Indicator, TdRiskLevel};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let candles: Vec<Candle> = (0..30).map(|i| {
+        let c = 100.0 - f64::from(i) * 0.5;
+        Candle::new(c, c + 0.3, c - 0.3, c, 1.0, i as i64).unwrap()
+    }).collect();
+    let mut tr = TdRiskLevel::new(4, 9)?;
+    if let Some(o) = tr.batch(&candles)[25] {
+        println!("buy stop  = {}  (NaN if no buy setup yet)", o.buy_risk);
+        println!("sell stop = {}", o.sell_risk);
     }
+    Ok(())
 }
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-trl = ta.TdRiskLevel()
+
+close = 100 - np.arange(30, dtype=float) * 0.5
+tr = ta.TdRiskLevel(4, 9)
+print('row 25:', tr.batch(close + 0.3, close - 0.3, close)[25])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const trl = new ta.TdRiskLevel();
+const wickra = require('wickra');
+const tr = new wickra.TdRiskLevel(4, 9);
+const close = Array.from({ length: 30 }, (_, i) => 100 - i * 0.5);
+const flat = tr.batch(close.map(c => c + 0.3), close.map(c => c - 0.3), close);
+console.log('row 25 buy stop:', flat[25 * 2]);
+```
+
+### Streaming
+
+```rust
+use wickra::{Candle, Indicator, TdRiskLevel};
+
+let mut tr = TdRiskLevel::new(4, 9).unwrap();
+for bar in candle_stream {
+    if let Some(o) = tr.update(bar) {
+        // If you're long on a buy setup, exit when close drops below buy_risk
+        if !o.buy_risk.is_nan() && bar.close < o.buy_risk {
+            // stop out
+        }
+    }
+}
 ```
 
 ## Interpretation
 
-TD Risk Level is DeMark's canonical **position-protection stop**:
-
-- After a Buy Setup 9 → enter long, stop at `long_stop`.
-- After a Sell Setup 9 → enter short, stop at `short_stop`.
-- Stop moves with each new setup completion of the same side.
-
-The `(extreme_bar - TR_of_that_bar)` placement is wider than e.g.
-the lowest setup-low alone — designed to absorb one bar of
-overshoot before signalling that the setup signal was wrong.
+- **Protective stop.** TD Risk Level is DeMark's *recommended
+  stop* for trades taken on a completed setup. The
+  one-true-range buffer below the setup's lowest low (for longs)
+  acknowledges that the actual extreme may need room to breathe.
+- **Less aggressive than TDST.** Compared to
+  [TdLines](Indicator-TdLines)' TDST levels (which mark
+  thesis-invalidation), TD Risk Level is a hard exit stop. TDST
+  is a "the bullish setup is wrong" signal; TD Risk Level is a
+  "get out at this price".
+- **Pairs with Sequential entries.** Use as stop on Countdown-13
+  entries; if the move resumes through the level, the exhaustion
+  thesis was wrong.
 
 ## Common pitfalls
 
-- **Treating long_stop and short_stop as a symmetric channel.**
-  They come from *different setups* (buy / sell), evaluated at
-  different bars; they're not a band around the current price.
-- **Updating the stop continuously.** TD Risk Level only changes on
-  setup completions; in between, the stop is static.
+- **Forgetting `NaN`.** Same as TdLines — fields are `NaN` until
+  the first setup in that direction completes.
+- **Confusing with TDST.** TDST is the thesis-invalidation level
+  (highest high of buy setup); Risk Level is the protective stop
+  (low − TR of the extreme bar). Different levels with different
+  trade meaning.
+- **Wrong direction usage.** `buy_risk` comes from *buy* setups
+  (the lowest low + buffer); `sell_risk` from sell setups. Don't
+  swap.
 
 ## References
 
-Tom DeMark, *The New Science of Technical Analysis* (1994), Chapter 3.
+- Tom DeMark, *DeMark Indicators* (with Jason Perl, 2008) —
+  protective-stop methodology.
 
 ## See also
 
-- [Indicator-TdSetup](Indicator-TdSetup) — Setup that creates the
-  stop reference.
-- [Indicator-TdSequential](Indicator-TdSequential) — main DeMark
-  signal.
-- [Indicator-TdLines](Indicator-TdLines) — TDST support/resistance
-  lines from the same setup.
+- [TdSetup](Indicator-TdSetup) — the setup phase Risk Level is
+  derived from.
+- [TdSequential](Indicator-TdSequential) — pairs with Risk Level
+  for completed entries.
+- [TdLines](Indicator-TdLines) — alternative invalidation level
+  (TDST).
+- [Atr](Indicator-Atr) — the volatility unit used in the
+  true-range buffer.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.
