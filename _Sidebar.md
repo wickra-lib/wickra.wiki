@@ -207,3 +207,21 @@
 - [TdSequential](Indicator-TdSequential)
 - [TdSetup](Indicator-TdSetup)
 
+### Candlestick Patterns
+
+- [Doji](Indicator-Doji)
+- [Engulfing](Indicator-Engulfing)
+- [Hammer](Indicator-Hammer)
+- [HangingMan](Indicator-HangingMan)
+- [Harami](Indicator-Harami)
+- [InvertedHammer](Indicator-InvertedHammer)
+- [Marubozu](Indicator-Marubozu)
+- [MorningEveningStar](Indicator-MorningEveningStar)
+- [PiercingDarkCloud](Indicator-PiercingDarkCloud)
+- [ShootingStar](Indicator-ShootingStar)
+- [SpinningTop](Indicator-SpinningTop)
+- [ThreeInside](Indicator-ThreeInside)
+- [ThreeOutside](Indicator-ThreeOutside)
+- [ThreeSoldiersOrCrows](Indicator-ThreeSoldiersOrCrows)
+- [Tweezer](Indicator-Tweezer)
+
