@@ -164,3 +164,9 @@
 - [WeightedClose](Indicator-WeightedClose)
 - [ZScore](Indicator-ZScore)
 
+### Market Profile
+
+- [InitialBalance](Indicator-InitialBalance)
+- [OpeningRange](Indicator-OpeningRange)
+- [ValueArea](Indicator-ValueArea)
+
