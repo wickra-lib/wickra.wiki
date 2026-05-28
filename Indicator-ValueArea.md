@@ -1,120 +1,86 @@
-# Value Area
+# Value Area (POC / VAH / VAL)
 
-> Rolling market-profile-style volume distribution over the last `period`
-> candles. Emits the Point of Control plus the High / Low of the Value
-> Area — the price range that contains a configurable share (default
-> 70%) of the rolling-window volume.
+> Market-profile-style volume distribution. Buckets the last
+> `period` candles' volumes into `bin_count` price bins (each bar's
+> volume spread uniformly across its `[low, high]` range), finds the
+> Point of Control (highest-volume bin), then expands outward from
+> the POC until the configured percentage of total volume (default
+> 70%) is enclosed — Value Area High (VAH) and Value Area Low (VAL).
 
 ## Quick reference
 
-| Item                | Value                                                                                |
-|---------------------|--------------------------------------------------------------------------------------|
-| Family              | Market Profile                                                                        |
-| Input type          | `Candle` (uses `high`, `low`, `volume`)                                              |
-| Output type         | `ValueAreaOutput { poc: f64, vah: f64, val: f64 }`                                   |
-| Output range        | unbounded; `val ≤ poc ≤ vah`                                                         |
-| Default parameters  | `period = 20`, `bin_count = 50`, `value_area_pct = 0.70`                             |
-| Warmup period       | `period`                                                                              |
-| Interpretation      | POC = highest-volume price level; Value Area = where 70% of trade happened           |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Market Profile                                                       |
+| Input type          | `Candle` (uses `high`, `low`, `volume`)                              |
+| Output type         | `ValueAreaOutput { poc, vah, val }`                                  |
+| Output range        | unbounded (price-units)                                              |
+| Default parameters  | `period`, `bin_count`, `value_area_pct` (typical `(20, 50, 0.70)`)   |
+| Warmup period       | `period`                                                             |
+| Interpretation      | Volume-weighted "fair value" zone over recent history                 |
 
 ## Formula
 
-For each step the indicator buckets the volume from every candle in the
-trailing window into `bin_count` equal-width price bins between the
-window's `min(low)` and `max(high)`. Each candle spreads its volume
-uniformly across the bins it touches; single-print bars (`low == high`)
-drop their entire volume into one bin.
-
 ```
-win_low  = min over window: candle.low
-win_high = max over window: candle.high
-bin_width = (win_high - win_low) / bin_count
-bins[i] += volume_share for each bin a candle touches
-
-POC = price of bins[argmax bins[i]]
-Expand outward from POC, always absorbing the higher-volume neighbour
-next, until cumulative volume >= value_area_pct * total_volume.
-VAH = upper edge of the highest absorbed bin
-VAL = lower edge of the lowest absorbed bin
+1. Spread each candle's volume uniformly across [low, high]
+   among bin_count fixed price bins.
+2. POC = price of bin with maximum cumulative volume.
+3. Starting at POC, alternately absorb the higher-volume neighbour
+   above or below the current Value Area until the absorbed volume
+   reaches value_area_pct · total_volume.
+4. VAH = upper boundary of absorbed bins; VAL = lower boundary.
 ```
 
-Ties at the expansion frontier break upward, matching the CME
-convention. A degenerate window where every candle has the same
-single price (span ≤ 0) returns `POC = VAH = VAL = win_low`. See
-`crates/wickra-core/src/indicators/value_area.rs`.
+Single-print bars (`low == high`) dump their whole volume into a
+single bin. See `crates/wickra-core/src/indicators/value_area.rs`.
 
 ## Parameters
 
-| Name             | Type    | Default | Constraint                  | Description |
-|------------------|---------|---------|-----------------------------|-------------|
-| `period`         | `usize` | `20`    | `> 0`                       | Number of trailing candles considered. `0` errors with `Error::PeriodZero`. |
-| `bin_count`      | `usize` | `50`    | `> 0`                       | Number of equal-width price bins the window is bucketed into. Higher = finer profile + more compute per `update`. |
-| `value_area_pct` | `f64`   | `0.70`  | finite, in `(0, 1]`         | Share of total window volume the Value Area must enclose. Outside this range returns `Error::InvalidPeriod`. |
+| Name             | Type    | Default | Constraint           | Description |
+|------------------|---------|---------|----------------------|-------------|
+| `period`         | `usize` | none    | `> 0`                | Rolling window of candles. |
+| `bin_count`      | `usize` | none    | `> 1`                | Number of price bins. |
+| `value_area_pct` | `f64`   | none    | finite, `(0, 1]`     | Target volume fraction (`0.70` = classic 70%). |
 
-`ValueArea::classic()` constructs the `(20, 50, 0.70)` default. Python
-defaults come from the `#[pyo3(signature = …)]` annotation in
-`bindings/python/src/lib.rs`.
+`ValueArea::new` returns `Error::InvalidPeriod` for out-of-range
+parameters.
 
 ## Inputs / Outputs
 
-From `crates/wickra-core/src/indicators/value_area.rs`:
-
-```rust
-impl Indicator for ValueArea {
-    type Input = Candle;
-    type Output = ValueAreaOutput;
-    // update(&mut self, candle: Candle) -> Option<ValueAreaOutput>
-}
-```
-
-`ValueAreaOutput` carries three `f64` fields — `poc`, `vah`, `val`.
-Python returns a `(poc, vah, val)` tuple per bar (or a 2-D
-`numpy.ndarray` with `NaN` rows for warmup in batch mode). Node returns
-`{ poc, vah, val } | null` from `update`, and a flat `Float64Array`
-packing three values per bar from `batch`.
+`Indicator<Input = Candle, Output = ValueAreaOutput>` with three
+fields. Python: `(n, 3)` array; Node: flat `number[]` of length
+`n * 3`.
 
 ## Warmup
 
-`ValueArea::new(period, ...).warmup_period() == period`. The first
-non-empty value is emitted on the `period`-th `update()` call — the
-indicator waits for a full window of bars before bucketing volume.
-Each call after warmup runs `O(period · bin_count)` work to rebuild
-the histogram from the current window.
+`warmup_period() == period`. The bin distribution needs the full
+window to stabilise.
 
 ## Edge cases
 
-- **Constant-price window.** Every candle has `high == low == p` →
-  histogram span collapses, all bins fold into bin 0, and
-  `(POC, VAH, VAL) = (p, p, p)`. The Value-Area expansion is a no-op.
-- **Zero-volume bars.** Candles with `volume == 0.0` are skipped
-  during bucketing (their `[low, high]` range still contributes to
-  the window's `win_low` / `win_high` envelope, but they add no mass).
-- **Single-print bars** (`high == low`). Whole volume drops into the
-  one bin matching the bar price. Same as constant-price-window
-  semantics for that bar.
-- **`value_area_pct = 1.0`.** Value Area expands to fill the entire
-  histogram. `VAH = win_high`, `VAL = win_low`.
-- **NaN / infinity inputs.** `Candle::new` rejects non-finite
-  `open` / `high` / `low` / `close` / `volume` before they reach
-  `ValueArea`.
-- **Reset.** `reset()` clears the rolling window and the cached
-  output; the next `update` starts a fresh warmup countdown.
+- **Single-print bars.** `low == high` dumps full volume into one
+  bin; no spreading needed.
+- **Bin resolution.** Higher `bin_count` increases price precision
+  but slows computation.
+- **Volume = 0 candle.** Contributes nothing; doesn't change the
+  distribution.
+- **Reset.** Clears the rolling window.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{Candle, Indicator, ValueArea};
+use wickra::{BatchExt, Candle, Indicator, ValueArea};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut va = ValueArea::classic();   // (period=20, bin_count=50, value_area_pct=0.70)
-    for i in 0..30 {
-        let base = 100.0 + f64::from(i);
-        let c = Candle::new(base, base + 2.0, base - 2.0, base + 0.5, 10.0, i64::from(i))?;
-        if let Some(out) = va.update(c) {
-            println!("bar {i:2}: POC={:6.2}  VAH={:6.2}  VAL={:6.2}", out.poc, out.vah, out.val);
-        }
+    let candles: Vec<Candle> = (0..50).map(|i| {
+        let b = 100.0 + (f64::from(i) * 0.3).sin() * 3.0;
+        Candle::new(b, b + 1.0, b - 1.0, b, 10.0, i as i64).unwrap()
+    }).collect();
+    let mut va = ValueArea::new(20, 50, 0.70)?;
+    if let Some(o) = va.batch(&candles)[30] {
+        println!("POC={}  VAH={}  VAL={}", o.poc, o.vah, o.val);
     }
     Ok(())
 }
@@ -126,68 +92,71 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 import numpy as np
 import wickra as ta
 
+n = 50
+base = 100 + np.sin(np.linspace(0, 15, n)) * 3
+candles_h = base + 1
+candles_l = base - 1
+candles_v = np.full(n, 10.0)
+
 va = ta.ValueArea(20, 50, 0.70)
-high   = np.array([102.0, 103.0, 104.0, 105.0, 106.0])
-low    = np.array([ 98.0,  99.0, 100.0, 101.0, 102.0])
-close  = np.array([100.5, 101.5, 102.5, 103.5, 104.5])
-volume = np.array([ 10.0,  12.0,  11.0,  13.0,  10.0])
-print(va.batch(high, low, close, volume))   # numpy ndarray, NaN for warmup rows
+print(va.batch(candles_h, candles_l, candles_v))  # (n, 3): [poc, vah, val]
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const va = new ta.ValueArea(20, 50, 0.70);
-const high   = [102, 103, 104, 105, 106];
-const low    = [ 98,  99, 100, 101, 102];
-const close  = [100.5, 101.5, 102.5, 103.5, 104.5];
-const volume = [ 10,  12,  11,  13,  10];
-console.log(va.batch(high, low, close, volume));
+const wickra = require('wickra');
+const va = new wickra.ValueArea(20, 50, 0.70);
+// ... high, low, volume arrays
+```
+
+### Streaming
+
+```rust
+use wickra::{Candle, Indicator, ValueArea};
+
+let mut va = ValueArea::new(78, 100, 0.70).unwrap();  // ~1 day on 5-min bars
+for bar in candle_stream {
+    if let Some(o) = va.update(bar) {
+        // POC = "magnet" price; VAH/VAL = boundaries of fair-value zone
+    }
+}
 ```
 
 ## Interpretation
 
-The Value Area summarises **where the market spent most of its time**
-during the rolling window:
-
-- **POC** is the price that absorbed the most volume — the magnet that
-  most trading clustered around. Tested as support/resistance on the
-  re-test.
-- **VAH / VAL** delimit the *fair-value range*. Trade above `VAH` or
-  below `VAL` is regarded as outside fair value, often interpreted as
-  a breakout or breakdown that either continues (sustained
-  out-of-value trade) or reverts to the POC (failed breakout).
-
-The default `(20, 50, 0.70)` are session-trader defaults; intraday
-scalpers might use `(60, 100, 0.70)` over 1-minute bars, swing traders
-`(30, 50, 0.70)` over daily bars.
+- **POC.** The price level where the most volume traded — a
+  "magnet" that price tends to revisit. High-frequency
+  mean-reversion systems target the POC.
+- **VAH / VAL.** Boundaries of the fair-value zone. Price
+  trading outside VAH or below VAL signals "out-of-value" — a
+  potential trend day or breakout setup.
+- **Vs. session-level Market Profile.** This is a *rolling*
+  Value Area, not the session-anchored TPO profile from
+  Steidlmayer's original work. Useful for continuous adaptive
+  fair-value reference.
 
 ## Common pitfalls
 
-- **`bin_count` too small.** Below ~20 bins the POC becomes a coarse
-  approximation and may move erratically as volume sloshes between two
-  adjacent bins of nearly equal mass.
-- **Forgetting that `ValueArea` is rolling, not session-anchored.** If
-  you want session-anchored value area (resets at every session
-  boundary like a TPO chart), drive the `reset()` call externally on
-  the session boundary rather than letting the window slide.
-- **Mixing very-large-volume bars with very-small-volume bars.** The
-  histogram is volume-weighted, so a single outsized bar (e.g. an
-  opening-auction print) dominates. Pre-filter the volume column if
-  the venue convention inflates auction prints.
+- **Bin resolution mismatch.** `bin_count = 10` with high-priced
+  instruments → coarse POC. `bin_count = 200` on low-priced
+  → over-resolution. Match bin count to typical price range.
+- **Period choice.** Too short → noisy POC; too long → stale
+  POC. ~1-day equivalent on the timeframe is typical.
+- **Volume sensitivity.** Outlier high-volume bars dominate the
+  distribution. Pre-filter or cap if necessary.
 
 ## References
 
-The bin-approximation Volume Profile / Value Area formulation comes
-from CBOT's *Liquidity Data Bank* and CME's *Market Profile* —
-introduced in J. Peter Steidlmayer's *Steidlmayer on Markets*. The
-70% value-area share is the CME convention.
+- J. Peter Steidlmayer & Steven B. Hawkins, *Steidlmayer on
+  Markets* (2003) — formal Market Profile / Value Area
+  treatment.
 
 ## See also
 
-- [Indicator-InitialBalance](Indicator-InitialBalance) — session
-  high/low established over a fixed opening window.
-- [Indicator-OpeningRange](Indicator-OpeningRange) — IB-style
-  high/low plus breakout-distance signal.
-- [Indicators-Overview](Indicators-Overview) — the full taxonomy.
+- [InitialBalance](Indicator-InitialBalance) — first-bars range.
+- [OpeningRange](Indicator-OpeningRange) — opening-range
+  breakout reference.
+- [Vwap](Indicator-Vwap) — closely-related volume-weighted
+  price.
+- [Indicators-Overview](Indicators-Overview) — full taxonomy.

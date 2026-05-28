@@ -1,124 +1,92 @@
-# Initial Balance
+# Initial Balance (IB)
 
-> The session-opening high / low established over the first `period`
-> bars after each `reset()`. Once `period` bars are in, the IB locks
-> and stays fixed for every subsequent bar until the caller resets at
-> the next session boundary.
+> Session-opening high / low established over the first N bars of a
+> session. Tracks the running session high and session low across
+> the first `period` candles since construction or `reset()`. Once
+> the `period`-th candle has been ingested the value is **frozen**
+> and every subsequent call returns the same locked output until
+> `reset()` is invoked.
 
 ## Quick reference
 
-| Item                | Value                                                       |
-|---------------------|-------------------------------------------------------------|
-| Family              | Market Profile                                              |
-| Input type          | `Candle` (uses `high`, `low`)                              |
-| Output type         | `InitialBalanceOutput { high: f64, low: f64 }`              |
-| Output range        | unbounded; `low ≤ high`                                     |
-| Default parameters  | `period = 12`  (one-hour IB on 5-min bars, US-equities convention) |
-| Warmup period       | `1` (output is available after the very first bar; locks at `period`) |
-| Interpretation      | Session-opening range used as intraday support / resistance |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Market Profile                                                       |
+| Input type          | `Candle` (uses `high`, `low`)                                        |
+| Output type         | `InitialBalanceOutput { high, low }`                                 |
+| Output range        | unbounded (price-units)                                              |
+| Default parameters  | `period = 12` (1-hour IB on 5-minute US equity bars)                 |
+| Warmup period       | `period`                                                             |
+| Interpretation      | Session opening-balance zone; breaks signal trend day                 |
 
 ## Formula
 
 ```
-on each bar c:
-  if not locked:
-      high = max(high, c.high)
-      low  = min(low,  c.low)
-      bars_seen += 1
-      if bars_seen >= period: locked = true
-  emit (high, low)
+For the first `period` candles since reset:
+  high = running max
+  low  = running min
+
+After bar `period`:
+  high, low locked until reset()
 ```
 
-After `period` bars the values are frozen. `reset()` clears
-`bars_seen` / `high` / `low` / `locked` so the next session can start
-over. See `crates/wickra-core/src/indicators/initial_balance.rs`.
+Caller is responsible for invoking `reset()` at each new session
+boundary. See
+`crates/wickra-core/src/indicators/initial_balance.rs`.
 
 ## Parameters
 
 | Name     | Type    | Default | Constraint | Description |
 |----------|---------|---------|------------|-------------|
-| `period` | `usize` | `12`    | `> 0`      | Number of bars over which the IB accumulates before locking. `0` errors with `Error::PeriodZero`. |
+| `period` | `usize` | `12`    | `> 0`      | Number of bars defining the IB window. |
 
-`InitialBalance::classic()` constructs the 12-bar default. Other
-common conventions:
-- 1-hour IB on 1-minute bars → `period = 60`
-- 30-minute IB on 5-minute bars → `period = 6`
-- 1-day IB on 1-hour bars → `period = 24` (full session)
+`InitialBalance::new` returns `Error::PeriodZero` for `period == 0`.
+`InitialBalance::classic()` returns the `12`-bar factory.
 
 ## Inputs / Outputs
 
-From `crates/wickra-core/src/indicators/initial_balance.rs`:
+`Indicator<Input = Candle, Output = InitialBalanceOutput>` with two
+fields (`high`, `low`).
 
-```rust
-impl Indicator for InitialBalance {
-    type Input = Candle;
-    type Output = InitialBalanceOutput;
-    // update(&mut self, candle: Candle) -> Option<InitialBalanceOutput>
-}
-```
-
-`InitialBalanceOutput` is `{ high, low }`. Both are `f64`. Python
-returns a `(high, low)` tuple per bar (or a 2-D `numpy.ndarray` with
-`NaN` for warmup rows in batch mode). Node returns
-`{ high, low } | null`.
+- **Python.** `InitialBalance(period).batch(high, low)` returns an
+  `(n, 2)` array. Note: batch mode is most useful for session-
+  aggregated bars; on continuous data the locked behaviour
+  produces constant output post-warmup.
+- **Node.** Flat `number[]` of length `n * 2`.
 
 ## Warmup
 
-`warmup_period() == 1`. The IB emits its first value on the first
-bar — that bar is both the high and the low so far. Each subsequent
-bar within `period` widens the IB; once `bars_seen == period` the IB
-is locked and every later bar returns the same `(high, low)` pair.
+`warmup_period() == period`. First `period - 1` bars return `None`;
+bar `period` emits and locks the value.
 
 ## Edge cases
 
-- **Bar with `high == low` (single-print)** — counts as a bar against
-  `bars_seen` and updates IB normally; both high and low get this
-  price.
-- **Reset semantics.** Calling `reset()` clears the lock and resets
-  `bars_seen` / `high` / `low`. The very next bar starts a fresh
-  IB. **You MUST drive the reset on session boundaries yourself** —
-  the indicator has no notion of wall-clock time.
-- **Bars after lock.** Even extreme outliers (e.g. a flash crash bar
-  after the IB has locked) do not modify the IB. The IB is by design
-  a record of the opening period, not a session running envelope.
-- **NaN / infinity inputs.** Rejected by `Candle::new` before they
-  ever reach `InitialBalance`.
+- **No automatic reset.** This is the most important caveat —
+  must `reset()` at session boundaries manually.
+- **Lock-in semantics.** Post-warmup output is constant until
+  reset.
+- **Reset.** Clears the running high/low and the lock.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{Candle, Indicator, InitialBalance};
+use wickra::{Candle, InitialBalance, Indicator};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut ib = InitialBalance::new(3)?;
     let bars = [
-        Candle::new(100.0, 102.0, 99.0,  101.0, 10.0, 0)?,
+        Candle::new(100.0, 102.0, 99.0, 101.0, 10.0, 0)?,
         Candle::new(101.0, 103.0, 100.0, 102.0, 10.0, 1)?,
         Candle::new(102.0, 104.0, 101.0, 103.0, 10.0, 2)?,
-        // After bar 2 the IB is locked; this outlier no longer matters.
-        Candle::new(103.0, 120.0, 80.0,  105.0, 10.0, 3)?,
     ];
-    for b in bars {
-        let out = ib.update(b).expect("first bar already emits a value");
-        println!("high={}  low={}", out.high, out.low);
-    }
+    let mut ib = InitialBalance::new(3)?;
+    for b in bars { let _ = ib.update(b); }
+    let v = ib.value().unwrap();
+    println!("IB high={}, low={}", v.high, v.low);  // 104, 99
     Ok(())
 }
 ```
-
-Output:
-
-```
-high=102  low=99
-high=103  low=99
-high=104  low=99
-high=104  low=99
-```
-
-The locked bar 3 with `high=120, low=80` is ignored — exactly the
-design intent.
 
 ### Python
 
@@ -126,63 +94,71 @@ design intent.
 import numpy as np
 import wickra as ta
 
+# 3-bar IB
+h = np.array([102.0, 103.0, 104.0, 105.0, 106.0])
+l = np.array([ 99.0, 100.0, 101.0, 102.0, 103.0])
+
 ib = ta.InitialBalance(3)
-high  = np.array([102.0, 103.0, 104.0, 120.0])
-low   = np.array([ 99.0, 100.0, 101.0,  80.0])
-close = np.array([101.0, 102.0, 103.0, 105.0])
-print(ib.batch(high, low, close))   # numpy ndarray, two columns
+out = ib.batch(h, l)
+# After bar 3: IB locked at high=104, low=99
+print(out[-1])  # [104.0, 99.0]
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const ib = new ta.InitialBalance(3);
-const high  = [102, 103, 104, 120];
-const low   = [ 99, 100, 101,  80];
-const close = [101, 102, 103, 105];
-console.log(ib.batch(high, low, close));
+const wickra = require('wickra');
+const ib = new wickra.InitialBalance(3);
+console.log(ib.batch([102, 103, 104, 105, 106], [99, 100, 101, 102, 103]));
+```
+
+### Streaming with session reset
+
+```rust
+use wickra::{Candle, InitialBalance, Indicator};
+
+let mut ib = InitialBalance::classic();  // 12-bar IB
+for bar in candle_stream {
+    if is_new_session(bar) {
+        ib.reset();
+    }
+    if let Some(v) = ib.update(bar) {
+        // IB high/low — use as breakout reference
+    }
+}
 ```
 
 ## Interpretation
 
-The Initial Balance is the **session-opening range** that
-liquidity-taking participants establish in the first minutes of a
-session. Classic intraday playbook:
-
-- **IB extension up.** A bar trading above `IB.high` after the lock
-  is interpreted as a buy-side imbalance carrying into the session;
-  the IB.high then often acts as support.
-- **IB extension down.** Mirror of the above on the sell side.
-- **IB rotation.** Price stays bounded by `[IB.low, IB.high]` for the
-  rest of the session — sideways "balance" day, often associated with
-  low realised volatility and mean-reversion behaviour around the
-  Value Area POC ([Indicator-ValueArea](Indicator-ValueArea)).
+- **IB as breakout reference.** Price breaking above IB-high
+  signals an "extension up" — trend-day potential. Breaking
+  below IB-low signals an "extension down".
+- **Day-type classification.** Market Profile traders use IB
+  extension patterns to classify the day type (normal,
+  trend-day, neutral, etc.).
+- **Default 12 bars.** 1-hour IB on 5-min bars is the US equity
+  convention. Other markets: 30-min IB (6 bars) for futures,
+  configurable for crypto / FX.
 
 ## Common pitfalls
 
-- **Forgetting `reset()` at the session boundary.** Without reset the
-  IB locks at the first session's first `period` bars and *never*
-  recomputes — you would silently get the wrong IB for every subsequent
-  session in the same stream.
-- **Picking `period` so large the IB locks at end-of-day.** With
-  `period = bars_in_session`, IB ≡ session high/low and the
-  *opening-range* semantic vanishes. Match `period` to the
-  opening-window length you actually want (15 / 30 / 60 minutes
-  worth of bars at your chart resolution).
+- **Forgetting reset.** Without manual reset on session
+  boundaries, the IB locks forever. Make session-boundary reset
+  explicit in your trading loop.
+- **Wrong session definition.** US equity RTH = 9:30-16:00 ET.
+  Crypto 24/7 has no natural session; use UTC midnight or any
+  consistent boundary.
 
 ## References
 
-The Initial Balance concept comes from CBOT's *Liquidity Data Bank*
-and CME's *Market Profile* — see J. Peter Steidlmayer's
-*Steidlmayer on Markets*. The "first hour" convention dates back to
-the floor-trading era when open-outcry imbalances established the
-session range in the first 60 minutes.
+- J. Peter Steidlmayer's Market Profile work (1980s) — origin of
+  the Initial Balance concept.
+- Jim Dalton, *Mind Over Markets* (1990) — practitioner
+  treatment.
 
 ## See also
 
-- [Indicator-OpeningRange](Indicator-OpeningRange) — same lock-after-N
-  semantics plus a breakout-distance output channel.
-- [Indicator-ValueArea](Indicator-ValueArea) — rolling volume-weighted
-  value-area complement of the IB.
-- [Indicators-Overview](Indicators-Overview) — the full taxonomy.
+- [OpeningRange](Indicator-OpeningRange) — shorter cousin with
+  breakout-distance output.
+- [ValueArea](Indicator-ValueArea) — session volume distribution.
+- [Indicators-Overview](Indicators-Overview) — full taxonomy.
