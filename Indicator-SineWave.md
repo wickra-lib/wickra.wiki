@@ -1,53 +1,74 @@
 # Sine Wave
 
-> John Ehlers' Hilbert-transform-based phase visualiser. Returns
-> `sin(phase)` of the dominant-cycle instantaneous phase — a
-> sinusoidal indicator that oscillates between -1 and +1, with
-> zero-crossings marking cycle inflection points.
+> John Ehlers' Hilbert-transform-based phase visualiser. Uses the
+> same Hilbert-transform machinery as
+> [HilbertDominantCycle](Indicator-HilbertDominantCycle) to derive
+> the instantaneous phase, then returns `sin(phase)` and the 45°
+> lead `sin(phase + 45°)`. The two lines cross deep in trends but
+> oscillate rapidly during cycles, providing a visual lead/lag
+> signal.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Ehlers / Cycle (DSP)                                             |
-| Input type          | `f64`                                                            |
-| Output type         | `f64`                                                            |
-| Output range        | `[-1, +1]`                                                       |
-| Default parameters  | none                                                             |
-| Warmup period       | ~7 inputs (Hilbert filter settling)                              |
-| Interpretation      | Cycle phase — zero crossings = cycle turns                       |
+| Item                | Value                                                                  |
+|---------------------|------------------------------------------------------------------------|
+| Family              | Ehlers / Cycle (DSP)                                                   |
+| Input type          | `f64`                                                                  |
+| Output type         | `f64` — the primary `sin(phase)` line                                 |
+| Output range        | `[-1, +1]`                                                             |
+| Default parameters  | none — `SineWave::new()`                                               |
+| Warmup period       | ~50 bars (Hilbert chain stabilisation)                                 |
+| Interpretation      | `sin(phase)` for chart panel; pair with `lead` for cross signal       |
 
 ## Formula
 
 ```
-phase = atan2(Q, I)        -- from the Hilbert quadrature filter
-sine  = sin(phase)
+phase_t  = atan2(im, re)               (from HilbertDominantCycle internals)
+sine_t   = sin(phase_t)
+lead_t   = sin(phase_t + π/4)           (45° lead)
 ```
 
-The Hilbert pair I/Q is the same as in
-[Indicator-HilbertDominantCycle](Indicator-HilbertDominantCycle).
-See `crates/wickra-core/src/indicators/sine_wave.rs`.
+Only the primary `sine` is exposed via `update`; the 45° lead is
+available via the `lead()` accessor after each update. See
+`crates/wickra-core/src/indicators/sine_wave.rs`.
 
 ## Parameters
 
-None.
+No parameters. `SineWave::new()` returns a default-constructed
+indicator; `Default` is also implemented.
 
 ## Inputs / Outputs
 
-`Indicator<Input = f64, Output = f64>`. Python: `float | None`;
-Node: `number | null`.
+`Indicator<Input = f64, Output = f64>` — returns the primary
+`sin(phase)` value. The `lead` value is accessed via the
+`SineWave::lead()` method:
+
+```rust
+let mut sw = SineWave::new();
+let sine = sw.update(px);
+let lead = sw.lead();
+```
+
+Python: `SineWave().batch(prices)` returns a 1-D `np.ndarray` of the
+sine line; the lead line is not exposed in bindings. Node: same as
+Python — only the primary sine line is returned.
 
 ## Warmup
 
-`warmup_period()` mirrors the Hilbert filter settling time.
+~50 bars before stable output (inherits the Hilbert chain warmup).
+Early outputs are noisy until the phase estimator settles.
 
 ## Edge cases
 
-- **Constant input.** Hilbert filter output collapses, phase is
-  undefined; Wickra emits the previous phase (no progression).
-- **Phase wraparound.** Handled smoothly by `atan2` (returns
-  `(-π, π]`).
-- **Reset.** Clears the Hilbert filter state.
+- **Trending input.** Phase rotates slowly; `sine` and `lead`
+  closely match each other.
+- **Cyclical input.** Phase rotates rapidly; `sine` and `lead` cross
+  frequently, providing the canonical Ehlers cycle-state visual.
+- **Lead accessor before warmup.** `lead()` returns `0.0` until the
+  indicator has emitted at least one value — it is *not* `None` /
+  `null`, just zero.
+- **Reset.** `reset()` clears the inner cycle estimator, the
+  smoothing buffers, the phase memory, and the lead value.
 
 ## Examples
 
@@ -55,53 +76,100 @@ Node: `number | null`.
 
 ```rust
 use wickra::{Indicator, SineWave};
-let mut sw = SineWave::new();
+
+fn main() {
+    let prices: Vec<f64> = (0..200)
+        .map(|i| 100.0 + (f64::from(i) * 0.4).sin() * 5.0)
+        .collect();
+    let mut sw = SineWave::new();
+    for &p in &prices {
+        if let Some(s) = sw.update(p) {
+            let l = sw.lead();
+            // s, l in [-1, +1]; cross detects momentum shift in cycle regime
+        }
+    }
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
+
+t = np.arange(200)
+prices = 100 + np.sin(t * 0.4) * 5
 sw = ta.SineWave()
+out = sw.batch(prices)
+print('row 100:', out[100])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const sw = new ta.SineWave();
+const wickra = require('wickra');
+const sw = new wickra.SineWave();
+const prices = Array.from({ length: 200 }, (_, i) => 100 + Math.sin(i * 0.4) * 5);
+console.log('row 100:', sw.batch(prices)[100]);
+```
+
+### Streaming with lead access
+
+```rust
+use wickra::{Indicator, SineWave};
+
+let mut sw = SineWave::new();
+let mut prev_diff: Option<f64> = None;
+for px in price_stream {
+    if let Some(s) = sw.update(px) {
+        let l = sw.lead();
+        let diff = l - s;
+        if let Some(p) = prev_diff {
+            if p < 0.0 && diff > 0.0 { /* lead crossed above sine — bullish */ }
+            if p > 0.0 && diff < 0.0 { /* lead crossed below sine — bearish */ }
+        }
+        prev_diff = Some(diff);
+    }
+}
 ```
 
 ## Interpretation
 
-Sine Wave shows the **cycle phase**:
-
-- **Zero crossing upward.** Cycle low — bullish.
-- **Zero crossing downward.** Cycle high — bearish.
-- **Near ±1.** Mid-cycle peak / trough.
-
-The sine and a 45°-phase-shifted "lead sine" (Ehlers' published
-version emits both) make a leading-trailing indicator pair where the
-lead's cross precedes the sine's cross. Wickra exposes only the
-sine; the lead is a phase-shifted variant of the same data.
+- **Cycle vs trend regime.** When `sine` and `lead` track close to
+  each other, the market is trending; when they oscillate independently
+  and cross frequently, the market is in a cycle.
+- **Cross direction.** `lead` crossing above `sine` is a bullish
+  cycle-momentum signal (the cycle is bottoming); `lead` below
+  `sine` is bearish.
+- **Saturation.** When both lines saturate near ±1 for an extended
+  period, the market is in a strong trend and cycle-based signals
+  shouldn't be used.
 
 ## Common pitfalls
 
-- **Treating zero crossings in ranging markets as cycle turns.**
-  Without a clear dominant cycle, the Hilbert phase is noisy and
-  zero crossings emit on every other bar.
-- **Mixing with non-cyclical inputs.** Sine Wave assumes the input
-  series has *some* cyclical content; on pure trending series
-  (steady drift) the output is meaningless.
+- **Trading the primary sine alone.** The point of the indicator is
+  the `sine`/`lead` *pair*. Reading the bindings, only `sine` is
+  emitted from `batch` — for cross signals you must use streaming
+  `update` + `lead()` in Rust, not the binding APIs.
+- **Treating it like an oscillator.** This is a *phase-state
+  visualiser*, not an overbought/oversold tool. ±0.8 is not
+  "extreme" — it's just where the phase is right now.
+- **Warmup expectations.** Early outputs are noisy. Wait at least
+  50 bars before treating signals as actionable.
 
 ## References
 
-John Ehlers, *Rocket Science for Traders* (2001), Chapter 8.
+- John F. Ehlers, *Rocket Science for Traders* (2001), ch. 9 —
+  original Sine Wave indicator.
+- John F. Ehlers, *Cybernetic Analysis for Stocks and Futures*
+  (2004) — refinements and practical usage.
 
 ## See also
 
-- [Indicator-HilbertDominantCycle](Indicator-HilbertDominantCycle)
-  — cycle-period sibling using the same Hilbert filter.
-- [Indicator-CyberneticCycle](Indicator-CyberneticCycle) —
-  EasyLanguage-style cycle component.
+- [HilbertDominantCycle](Indicator-HilbertDominantCycle) — phase
+  source.
+- [Mama](Indicator-Mama) — uses the same phase for adaptive
+  smoothing.
+- [FisherTransform](Indicator-FisherTransform) — different
+  visualisation of cycle state.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

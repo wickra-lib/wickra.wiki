@@ -1,118 +1,199 @@
-# MAMA
+# MAMA (MESA Adaptive Moving Average)
 
-> John Ehlers' MESA Adaptive Moving Average. Emits two paired
-> smoothers: MAMA (fast adaptive) and FAMA (following adaptive).
-> The adaptive alpha is driven by the rate-of-change of the
-> Hilbert-transform phase — fast in trending markets, slow in
-> ranging.
+> John Ehlers' MESA Adaptive Moving Average. MAMA adapts its
+> smoothing constant from the rate-of-change of price phase — derived
+> via a truncated Hilbert transform — so it follows price tightly in
+> trends and pulls away during cycles. Emitted with its companion
+> follower FAMA, half as fast, for crossover signals.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Ehlers / Cycle (DSP)                                             |
-| Input type          | `f64` (typically the close)                                      |
-| Output type         | `MamaOutput { mama: f64, fama: f64 }`                            |
-| Output range        | unbounded; tracks the input price scale                          |
-| Default parameters  | `fast_limit = 0.5`, `slow_limit = 0.05`                          |
-| Warmup period       | bounded; first non-`None` emission after ~6 inputs               |
-| Interpretation      | MAMA / FAMA crossover = trend change                             |
+| Item                | Value                                                                  |
+|---------------------|------------------------------------------------------------------------|
+| Family              | Ehlers / Cycle (DSP)                                                   |
+| Input type          | `f64`                                                                  |
+| Output type         | `MamaOutput { mama, fama }`                                            |
+| Output range        | unbounded (price-units)                                                |
+| Default parameters  | `fast_limit = 0.5`, `slow_limit = 0.05` (`Mama::classic()`)            |
+| Warmup period       | ~30 bars (Hilbert chain fills then alpha adaptation begins)            |
+| Interpretation      | MAMA crosses above FAMA = bull trend confirmation; below = bear        |
 
 ## Formula
 
-Conceptually: a Hilbert-transform discriminator estimates the
-dominant cycle phase; the rate-of-change of that phase becomes the
-adaptive `alpha`:
+The two-parameter `(fast_limit, slow_limit)` defines the range over
+which the adaptive smoothing constant can vary:
 
 ```
-alpha = clamp(fast_limit / abs(delta_phase), slow_limit, fast_limit)
-MAMA  = alpha * price + (1 - alpha) * prev_MAMA
-FAMA  = 0.5 * alpha * MAMA + (1 - 0.5 * alpha) * prev_FAMA
+1. smooth(x) = WMA-4(x)                        (4-bar weighted MA)
+2. detrender = HT-derived in-phase component
+3. i1, q1    = in-phase and quadrature
+4. period_t  = derived from phase rate of change (smoothed and clamped)
+5. delta_phase = phase_{t-1} - phase_t          (clamped >= 0.1)
+6. alpha_t   = clamp(fast_limit / delta_phase, slow_limit, fast_limit)
+
+MAMA_t = alpha_t * x_t + (1 - alpha_t) * MAMA_{t-1}
+FAMA_t = 0.5 * alpha_t * MAMA_t + (1 - 0.5 * alpha_t) * FAMA_{t-1}
 ```
 
-When the market trends, `delta_phase` is small → `alpha` clamps to
-`fast_limit` → MAMA is fast. When the market ranges, `delta_phase`
-is large → `alpha` collapses to `slow_limit` → MAMA is slow. See
-`crates/wickra-core/src/indicators/mama.rs`.
+FAMA uses half MAMA's adaptive alpha, so it lags MAMA — crossovers
+signal trend reversals. Full math derivations in Ehlers'
+*Cycle Analytics for Traders* (2013, ch. 8) and the original 2001
+MESA paper. See `crates/wickra-core/src/indicators/mama.rs`.
 
 ## Parameters
 
-| Name         | Type  | Default | Description |
-|--------------|-------|---------|-------------|
-| `fast_limit` | `f64` | `0.5`   | Maximum adaptive alpha. |
-| `slow_limit` | `f64` | `0.05`  | Minimum adaptive alpha. |
+| Name         | Type  | Default | Constraint                    | Description |
+|--------------|-------|---------|-------------------------------|-------------|
+| `fast_limit` | `f64` | `0.5`   | finite, `0 < slow < fast ≤ 1` | Upper bound on the adaptive alpha. |
+| `slow_limit` | `f64` | `0.05`  | finite, `0 < slow < fast`     | Lower bound on the adaptive alpha. |
 
-Both must be finite, in `(0, 1)`, and `slow_limit < fast_limit`.
-`Mama::classic()` constructs the `(0.5, 0.05)` 2001 published default.
+`Mama::new` returns `Error::InvalidPeriod` for non-finite limits, or
+when the `0 < slow_limit < fast_limit ≤ 1` ordering is violated.
+`Mama::classic()` returns the canonical EasyLanguage defaults.
 
 ## Inputs / Outputs
 
-`Indicator<Input = f64, Output = MamaOutput>`. Python: 2-tuple
-`(mama, fama)`; Node: `{ mama, fama } | null`.
+`Indicator<Input = f64, Output = MamaOutput>` with fields:
+
+| Field  | Description |
+|--------|-------------|
+| `mama` | MESA Adaptive Moving Average (fast line). |
+| `fama` | Following Adaptive Moving Average (slow line, half-alpha companion). |
+
+- **Python.** `MAMA.batch(prices)` returns `(n, 2)` `float64` with
+  columns `[mama, fama]`; warmup rows entirely `NaN`.
+- **Node.** Returns a flat `number[]` of length `n * 2`
+  interleaved; streaming `update(value)` returns `{ mama, fama } |
+  null`.
 
 ## Warmup
 
-The Hilbert filter needs ~6 inputs to produce a meaningful discriminator;
-emission starts shortly after. `warmup_period()` returns this conservative
-bound.
+The Hilbert-transform chain needs the smoothing buffers and
+detrender history to fill before phase can be measured. Typical
+warmup ~30 bars, but `warmup_period()` reflects the conservative
+upper bound. See `Indicator-HilbertDominantCycle` for the underlying
+phase-extraction warmup.
 
 ## Edge cases
 
-- **Constant inputs.** Both lines converge to the constant.
-- **Phase wraparound.** Handled by clamping `delta_phase` to `[0, 360°]`.
-- **Reset.** Clears the Hilbert-filter state and both MA values.
-- **NaN / infinity.** Silently dropped.
+- **Constant input.** Phase becomes undefined; `delta_phase` clamps
+  to the lower bound and alpha collapses to `slow_limit`. MAMA and
+  FAMA both converge to the constant.
+- **Sharp trend reversal.** `delta_phase` is large, alpha pushes up
+  to `fast_limit`, both lines react quickly — the regime change is
+  often visible as a sharp MAMA / FAMA convergence followed by a
+  cross.
+- **Limit ordering enforced.** Constructor rejects swapped
+  `fast_limit < slow_limit`.
+- **Reset.** `reset()` clears all internal buffers and the previous
+  outputs.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{Indicator, Mama};
-let mut m = Mama::classic();
+use wickra::{BatchExt, Indicator, Mama};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let prices: Vec<f64> = (0..200)
+        .map(|i| 100.0 + (f64::from(i) * 0.2).sin() * 5.0 + f64::from(i) * 0.05)
+        .collect();
+    let mut m = Mama::classic();
+    let out = m.batch(&prices);
+    if let Some(v) = out[100] {
+        println!("row 100  MAMA={:.4}  FAMA={:.4}", v.mama, v.fama);
+    }
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-m = ta.MAMA()
+
+prices = 100 + np.sin(np.linspace(0, 30, 200)) * 5 + np.arange(200) * 0.05
+m = ta.MAMA(0.5, 0.05)
+out = m.batch(prices)
+print('shape :', out.shape)    # (200, 2)
+print('row 100:', out[100])    # [mama, fama]
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const m = new ta.MAMA();
+const wickra = require('wickra');
+
+const m = new wickra.MAMA(0.5, 0.05);
+const prices = Array.from({ length: 200 },
+  (_, i) => 100 + Math.sin(i * 0.2) * 5 + i * 0.05);
+const flat = m.batch(prices);
+console.log('row 100 mama:', flat[100 * 2]);
+console.log('row 100 fama:', flat[100 * 2 + 1]);
+```
+
+### Streaming
+
+```rust
+use wickra::{Indicator, Mama};
+
+let mut m = Mama::classic();
+let mut prev: Option<wickra::MamaOutput> = None;
+for px in price_stream {
+    if let Some(v) = m.update(px) {
+        if let Some(p) = prev {
+            let bull_cross = p.mama <= p.fama && v.mama > v.fama;
+            let bear_cross = p.mama >= p.fama && v.mama < v.fama;
+            if bull_cross { /* enter long */ }
+            if bear_cross { /* enter short / exit long */ }
+        }
+        prev = Some(v);
+    }
+}
 ```
 
 ## Interpretation
 
-MAMA / FAMA pair is the **adaptive trend-trigger**:
-
-- **MAMA crosses above FAMA.** Trend turning up — long signal.
-- **MAMA crosses below FAMA.** Trend turning down — short signal.
-- **Both flat / converging.** Ranging market — system stays out.
-
-Ehlers designed it to be the **definitive** filter cross — only the
-genuine trend changes generate crossovers, range-bound noise doesn't.
+- **MAMA / FAMA crossover.** The canonical signal — MAMA crossing
+  above FAMA is bullish; below is bearish. Because both lines adapt,
+  the signal arrives faster in trending periods and slower in
+  cyclical periods (when both lines bounce around each other and
+  whips would be expensive).
+- **MAMA slope.** A flat MAMA (alpha collapsed to `slow_limit`)
+  signals a no-trend regime; a steeply-sloped MAMA signals an
+  active trend with the adaptation maxed at `fast_limit`.
+- **Vs EMA / DEMA / KAMA.** All three are non-adaptive (EMA, DEMA)
+  or simpler-adaptive (KAMA uses an efficiency ratio). MAMA's phase-
+  based adaptation reacts faster to genuine regime changes and is
+  more robust to short-lived noise spikes.
 
 ## Common pitfalls
 
-- **Using `fast_limit = 1.0` and `slow_limit = 0.0`.** Removes the
-  clamping; output reduces to a regular EMA driven by `alpha`.
-- **Reading the discriminator output directly.** That's noisy
-  Hilbert-filter output; only the smoothed MAMA / FAMA are tradable.
+- **Tuning limits in the wrong direction.** `fast_limit = 0.05`,
+  `slow_limit = 0.5` is rejected; `fast > slow` is required.
+- **Warmup expectations.** The Hilbert chain takes ~30 bars to
+  stabilise. Backtests under 100 bars are dominated by initial
+  transients.
+- **Treating MAMA as a simple smoother.** It's a *phase-derived
+  adaptive* smoother — its lag is highly variable. Crossover-based
+  systems work; slope-based systems are less reliable.
 
 ## References
 
-John Ehlers, "MESA Adaptive Moving Averages", *Stocks & Commodities*
-magazine 2001.
+- John F. Ehlers, *MESA and Trading Market Cycles*, Wiley (2001) —
+  original presentation.
+- John F. Ehlers, *Cycle Analytics for Traders*, Wiley (2013), ch. 8.
 
 ## See also
 
-- [Indicator-Fama](Indicator-Fama) — same FAMA line exposed as a
-  scalar indicator.
-- [Indicator-Ema](Indicator-Ema) — non-adaptive baseline.
-- [Indicator-Kama](Indicator-Kama) — Kaufman's adaptive analogue.
+- [Fama](Indicator-Fama) — scalar wrapper exposing only the slow
+  FAMA line.
+- [HilbertDominantCycle](Indicator-HilbertDominantCycle) — the
+  phase-extraction core MAMA builds on.
+- [Kama](Indicator-Kama) — simpler adaptive MA built on the
+  efficiency ratio.
+- [SuperSmoother](Indicator-SuperSmoother) — non-adaptive Ehlers
+  smoother.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

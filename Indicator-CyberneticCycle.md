@@ -1,110 +1,158 @@
-# Cybernetic Cycle
+# Cybernetic Cycle Component
 
-> John Ehlers' cycle-component extractor. Detrends the price and
-> outputs the cycle component using a fixed second-order recurrence
-> tuned to the specified period. EasyLanguage-original from the
-> mid-1990s.
+> John Ehlers' Cybernetic Cycle Component (CCC). Detrends price via
+> a 4-tap pre-smoother and an alpha-parameterised second-order
+> high-pass recursion, leaving a near-zero-mean oscillator that
+> tracks the dominant cycle component while filtering trend.
+> Classic EasyLanguage construct from *Cybernetic Analysis for
+> Stocks and Futures* (Ehlers 2004, ch. 4).
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Ehlers / Cycle (DSP)                                             |
-| Input type          | `f64`                                                            |
-| Output type         | `f64`                                                            |
-| Output range        | centered on 0                                                    |
-| Default parameters  | `period` is required                                             |
-| Warmup period       | `period`                                                         |
-| Interpretation      | Cycle-component signal; zero crossings = cycle inflections       |
+| Item                | Value                                                                  |
+|---------------------|------------------------------------------------------------------------|
+| Family              | Ehlers / Cycle (DSP)                                                   |
+| Input type          | `f64`                                                                  |
+| Output type         | `f64`                                                                  |
+| Output range        | unbounded; centred near zero                                           |
+| Default parameters  | `period` is required (Ehlers' typical `10`)                            |
+| Warmup period       | `6`                                                                    |
+| Interpretation      | Cycle oscillator; zero crossings = cycle-momentum reversals             |
 
 ## Formula
 
+Pre-smoother + second-order recursion:
+
 ```
-alpha = 2 / (period + 1)
-Smooth_t = (price_t + 2*price_{t-1} + 2*price_{t-2} + price_{t-3}) / 6
-Cycle_t  = (1 - 0.5*alpha)^2 * (Smooth_t - 2*Smooth_{t-1} + Smooth_{t-2})
-         + 2*(1-alpha)*Cycle_{t-1}
-         - (1-alpha)^2 * Cycle_{t-2}
+smooth_t = (x_t + 2·x_{t-1} + 2·x_{t-2} + x_{t-3}) / 6
+
+alpha    = 2 / (period + 1)
+
+cycle_t  = (1 - α/2)² · (smooth_t - 2·smooth_{t-1} + smooth_{t-2})
+         + 2 · (1 - α) · cycle_{t-1}
+         - (1 - α)² · cycle_{t-2}
 ```
 
-The 4-tap pre-smoother removes 2-bar noise; the second-order
-recurrence applies the cycle-tuned bandpass. See
+The first six outputs follow Ehlers' "use the input directly"
+initial condition so downstream consumers stay reactive. See
 `crates/wickra-core/src/indicators/cybernetic_cycle.rs`.
 
 ## Parameters
 
 | Name     | Type    | Default | Constraint | Description |
 |----------|---------|---------|------------|-------------|
-| `period` | `usize` | none    | `>= 2`     | Target cycle period in bars. |
+| `period` | `usize` | none    | `> 0`      | Dominant cycle period (`α = 2 / (period + 1)`). |
+
+`CyberneticCycle::new` returns `Error::PeriodZero` for `period == 0`.
 
 ## Inputs / Outputs
 
-`Indicator<Input = f64, Output = f64>`. Python: `float | None`;
-Node: `number | null`.
+`Indicator<Input = f64, Output = f64>`. Python:
+`CyberneticCycle(period).batch(prices)` returns a 1-D
+`np.ndarray`. Node: same shape; `update(value)` returns `number`.
 
 ## Warmup
 
-`warmup_period() == period`.
+`warmup_period() == 6`. The first 6 outputs use the input directly;
+from bar 7 the recursion runs in earnest.
 
 ## Edge cases
 
-- **Constant input.** Cycle collapses to 0.
-- **Reset.** Clears the recursion state and the smoother buffer.
+- **Constant input.** Smoother converges to the constant; cycle
+  output decays to zero.
+- **Period vs alpha.** Larger `period` → smaller alpha → slower
+  cycle. `period = 10` is Ehlers' typical EasyLanguage example.
+- **Pre-smoother coefficients.** The `1, 2, 2, 1` 4-tap filter is
+  fixed (not configurable) — it's an Ehlers signature step.
+- **Reset.** `reset()` clears all internal buffers and the bar
+  counter.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{CyberneticCycle, Indicator};
-let mut cc = CyberneticCycle::new(10)?;
+use wickra::{BatchExt, CyberneticCycle, Indicator};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let prices: Vec<f64> = (0..120)
+        .map(|i| 100.0 + (f64::from(i) * 0.3).sin() * 5.0)
+        .collect();
+    let mut cc = CyberneticCycle::new(10)?;
+    println!("row 30 = {:?}", cc.batch(&prices)[30]);
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
+
+prices = 100 + np.sin(np.linspace(0, 36, 120)) * 5
 cc = ta.CyberneticCycle(10)
+print('row 30:', cc.batch(prices)[30])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const cc = new ta.CyberneticCycle(10);
+const wickra = require('wickra');
+const cc = new wickra.CyberneticCycle(10);
+const prices = Array.from({ length: 120 },
+  (_, i) => 100 + Math.sin(i * 0.3) * 5);
+console.log('row 30:', cc.batch(prices)[30]);
+```
+
+### Streaming
+
+```rust
+use wickra::{CyberneticCycle, Indicator};
+
+let mut cc = CyberneticCycle::new(10).unwrap();
+for px in price_stream {
+    if let Some(v) = cc.update(px) {
+        // Zero crossings = cycle-momentum reversals
+    }
+}
 ```
 
 ## Interpretation
 
-Cybernetic Cycle is a **simple cycle oscillator**:
-
-- **Cycle > 0.** Recent price is above the detrended trend — late
-  upswing of a cycle.
-- **Cycle < 0.** Late downswing.
-- **Zero crossings.** Cycle inflection points.
-
-Less adaptive than [Indicator-Mama](Indicator-Mama) — `period` is
-fixed; the indicator only really works well when the market's
-dominant cycle is close to that period.
+- **Cycle-band oscillator.** Captures the cycle component while
+  filtering both trend (via the high-pass-like second-order
+  difference) and noise (via the 4-tap pre-smoother).
+- **Zero crossings.** Mark cycle-momentum reversals — bullish on
+  cross up, bearish on cross down.
+- **Vs RoofingFilter / DecyclerOscillator.** Cybernetic Cycle is
+  more responsive (less lag) but slightly noisier. Roofing Filter
+  has cleaner band-isolation; Decycler Oscillator has
+  zero-phase-lag at trend frequencies.
 
 ## Common pitfalls
 
-- **Mismatching `period` to the actual cycle.** If the dominant
-  cycle is 25 and you feed `period = 10`, the indicator outputs
-  noise centred on 0. Pair with
-  [Indicator-HilbertDominantCycle](Indicator-HilbertDominantCycle)
-  to auto-detect the right period.
+- **Treating output as bounded.** Output amplitude scales with
+  price-cycle amplitude; thresholds are instrument-dependent.
+- **Period mismatch with cycle.** If the actual dominant cycle is
+  far from `period`, the response is attenuated. Pair with
+  [HilbertDominantCycle](Indicator-HilbertDominantCycle) to
+  adapt the period dynamically (or use
+  [AdaptiveCycle](Indicator-AdaptiveCycle)).
+- **Warmup transients.** The first 6 outputs aren't smoothed —
+  consider them placeholder values, not signal.
 
 ## References
 
-John Ehlers, *Rocket Science for Traders* (2001), Chapter 9.
+- John F. Ehlers, *Cybernetic Analysis for Stocks and Futures*
+  (2004), ch. 4 — Cybernetic Cycle definition.
 
 ## See also
 
-- [Indicator-HilbertDominantCycle](Indicator-HilbertDominantCycle)
-  — gives you the right `period` to feed.
-- [Indicator-Decycler](Indicator-Decycler) — trend-removal
-  alternative.
-- [Indicator-RoofingFilter](Indicator-RoofingFilter) — bandpass
+- [CenterOfGravity](Indicator-CenterOfGravity) — near-zero-lag
+  sibling.
+- [DecyclerOscillator](Indicator-DecyclerOscillator) —
+  zero-phase-lag alternative.
+- [RoofingFilter](Indicator-RoofingFilter) — band-isolation
   alternative.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.
