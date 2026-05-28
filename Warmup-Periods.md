@@ -162,6 +162,182 @@ ready" to "ready" together — there are no rows that have a `signal` but no
 | `Rwi`             | `Rwi::new(14)`                       | `period`                                 | 14                               | 14th                     | `high`, `low`                                          |
 | `WaveTrend`       | `WaveTrend::classic()`               | `2 * channel + average + signal - 3`     | 42                               | 42nd                     | `wt1`, `wt2`                                           |
 
+## Family 09 — Trailing Stops (added since 0.2.0)
+
+| Indicator                | Constructor                                  | Formula                          | warmup for shown args | Inputs at first emission |
+|--------------------------|----------------------------------------------|----------------------------------|----------------------|--------------------------|
+| `HiLoActivator`          | `HiLoActivator::new(3)`                      | `period + 1`                     | 4                    | 4th                      |
+| `VoltyStop`              | `VoltyStop::classic()` (`14, 2.0`)           | `atr_period + 1`                 | 15                   | 15th                     |
+| `YoyoExit`               | `YoyoExit::classic()` (`14, 2.0`)            | `atr_period + 1`                 | 15                   | 15th                     |
+| `DonchianStop`           | `DonchianStop::classic()` (`10`)             | `period`                         | 10                   | 10th                     |
+| `PercentageTrailingStop` | `PercentageTrailingStop::classic()` (`5.0`)  | constant `1`                     | 1                    | 1st                      |
+| `StepTrailingStop`       | `StepTrailingStop::classic()` (`1.0`)        | constant `1`                     | 1                    | 1st                      |
+| `RenkoTrailingStop`      | `RenkoTrailingStop::classic()` (`1.0`)       | constant `1`                     | 1                    | 1st                      |
+
+## Family 10 — Ehlers / Cycle (DSP)
+
+The Hilbert-chain indicators (Mama / Fama / HilbertDominantCycle / SineWave /
+AdaptiveCycle) inherit a long warmup from the truncated-Hilbert phase
+extractor — `warmup_period()` reports a conservative ~50.
+
+| Indicator                  | Constructor                                       | Formula                                | warmup | Inputs at first emission |
+|----------------------------|---------------------------------------------------|----------------------------------------|--------|--------------------------|
+| `Mama`                     | `Mama::classic()` (`0.5, 0.05`)                   | Hilbert-chain warmup                   | ~30    | ~30th                    |
+| `Fama`                     | `Fama::classic()` (`0.5, 0.05`)                   | delegates to `Mama`                    | ~30    | ~30th                    |
+| `FisherTransform`          | `FisherTransform::new(10)`                        | `period`                               | 10     | 10th                     |
+| `InverseFisherTransform`   | `InverseFisherTransform::new(1.0)`                | constant `1`                           | 1      | 1st                      |
+| `SuperSmoother`            | `SuperSmoother::new(10)`                          | constant `2` (pass-through warmup)     | 2      | 2nd                      |
+| `HilbertDominantCycle`     | `HilbertDominantCycle::new()`                     | Hilbert-chain warmup                   | ~50    | ~50th                    |
+| `SineWave`                 | `SineWave::new()`                                 | Hilbert-chain warmup                   | ~50    | ~50th                    |
+| `Decycler`                 | `Decycler::new(20)`                               | constant `2`                           | 2      | 2nd                      |
+| `DecyclerOscillator`       | `DecyclerOscillator::new(10, 30)`                 | constant `2`                           | 2      | 2nd                      |
+| `RoofingFilter`            | `RoofingFilter::new(10, 48)`                      | constant `2`                           | 2      | 2nd                      |
+| `CenterOfGravity`          | `CenterOfGravity::new(10)`                        | `period`                               | 10     | 10th                     |
+| `CyberneticCycle`          | `CyberneticCycle::new(10)`                        | constant `6`                           | 6      | 6th                      |
+| `AdaptiveCycle`            | `AdaptiveCycle::new()`                            | inherits HilbertDominantCycle          | ~50    | ~50th                    |
+| `EmpiricalModeDecomposition` | `EmpiricalModeDecomposition::new(20, 0.5)`      | `period`                               | 20     | 20th                     |
+| `EhlersStochastic`         | `EhlersStochastic::new(20)`                       | `period` + RoofingFilter warmup        | ~70    | ~70th                    |
+| `InstantaneousTrendline`   | `InstantaneousTrendline::new(20)`                 | `period`                               | 20     | 20th                     |
+
+## Family 11 — Pivots & S/R
+
+| Indicator           | Constructor                          | Formula                          | warmup | Inputs at first emission |
+|---------------------|--------------------------------------|----------------------------------|--------|--------------------------|
+| `ClassicPivots`     | `ClassicPivots::new()`               | constant `1`                     | 1      | 1st                      |
+| `FibonacciPivots`   | `FibonacciPivots::new()`             | constant `1`                     | 1      | 1st                      |
+| `Camarilla`         | `Camarilla::new()`                   | constant `1`                     | 1      | 1st                      |
+| `WoodiePivots`      | `WoodiePivots::new()`                | constant `1`                     | 1      | 1st                      |
+| `DemarkPivots`      | `DemarkPivots::new()`                | constant `1`                     | 1      | 1st                      |
+| `WilliamsFractals`  | `WilliamsFractals::new()`            | constant `5`                     | 5      | 5th (centre bar at index 3) |
+| `ZigZag`            | `ZigZag::new(0.05)`                  | constant `2`                     | 2      | 2nd (only emits on confirmation) |
+
+## Family 12 — DeMark
+
+| Indicator            | Constructor                                  | Formula                                        | warmup | Inputs at first emission |
+|----------------------|----------------------------------------------|------------------------------------------------|--------|--------------------------|
+| `TdSetup`            | `TdSetup::classic()` (`4, 9`)                | `lookback + 1`                                 | 5      | 5th                      |
+| `TdSequential`       | `TdSequential::classic()` (`4, 9, 2, 13`)    | `max(setup_lookback, countdown_lookback) + 1`  | 5      | 5th                      |
+| `TdCountdown`        | `TdCountdown::classic()` (`4, 9, 2, 13`)     | `max(setup_lookback, countdown_lookback) + 1`  | 5      | 5th                      |
+| `TdCombo`            | `TdCombo::classic()` (`4, 9, 2, 13`)         | `max(setup_lookback, countdown_lookback) + 1`  | 5      | 5th                      |
+| `TdLines` (TDST)     | `TdLines::new(4, 9)`                         | `lookback + 1` (NaN until first setup)         | 5      | 5th (level emits later)  |
+| `TdDeMarker`         | `TdDeMarker::new(14)`                        | `period + 1`                                   | 15     | 15th                     |
+| `TdRei`              | `TdRei::classic()` (`5`)                     | `period + 7`                                   | 12     | 12th                     |
+| `TdPressure`         | `TdPressure::new(5)`                         | `period`                                       | 5      | 5th                      |
+| `TdRangeProjection`  | `TdRangeProjection::new()`                   | constant `1`                                   | 1      | 1st                      |
+| `TdDifferential`     | `TdDifferential::new()`                      | constant `2`                                   | 2      | 2nd                      |
+| `TdOpen`             | `TdOpen::new()`                              | constant `2`                                   | 2      | 2nd                      |
+| `TdRiskLevel`        | `TdRiskLevel::new(4, 9)`                     | `lookback + 1` (NaN until first setup)         | 5      | 5th (level emits later)  |
+
+## Family 13 — Ichimoku & Charts
+
+| Indicator    | Constructor                          | Formula                                    | warmup | Inputs at first emission |
+|--------------|--------------------------------------|--------------------------------------------|--------|--------------------------|
+| `Ichimoku`   | `Ichimoku::classic()` (`9, 26, 52, 26`) | `senkou_b_period + displacement - 1`    | 77     | 77th                     |
+| `HeikinAshi` | `HeikinAshi::new()`                  | constant `1`                               | 1      | 1st                      |
+
+## Family 14 — Candlestick Patterns
+
+All single-bar patterns warm up in 1; 2-bar patterns in 2; 3-bar patterns
+in 3. Pattern-shape only — combine with a trend filter for actionable
+signals.
+
+| Indicator              | Constructor                          | Formula      | warmup | Inputs at first emission |
+|------------------------|--------------------------------------|--------------|--------|--------------------------|
+| `Doji`                 | `Doji::default()`                    | constant `1` | 1      | 1st                      |
+| `Hammer`               | `Hammer::new()`                      | constant `1` | 1      | 1st                      |
+| `InvertedHammer`       | `InvertedHammer::new()`              | constant `1` | 1      | 1st                      |
+| `HangingMan`           | `HangingMan::new()`                  | constant `1` | 1      | 1st                      |
+| `ShootingStar`         | `ShootingStar::new()`                | constant `1` | 1      | 1st                      |
+| `Marubozu`             | `Marubozu::default()`                | constant `1` | 1      | 1st                      |
+| `SpinningTop`          | `SpinningTop::new(0.3)`              | constant `1` | 1      | 1st                      |
+| `Engulfing`            | `Engulfing::new()`                   | constant `2` | 2      | 2nd                      |
+| `Harami`               | `Harami::new()`                      | constant `2` | 2      | 2nd                      |
+| `PiercingDarkCloud`    | `PiercingDarkCloud::new()`           | constant `2` | 2      | 2nd                      |
+| `Tweezer`              | `Tweezer::new(0.001)`                | constant `2` | 2      | 2nd                      |
+| `MorningEveningStar`   | `MorningEveningStar::new()`          | constant `3` | 3      | 3rd                      |
+| `ThreeSoldiersOrCrows` | `ThreeSoldiersOrCrows::new()`        | constant `3` | 3      | 3rd                      |
+| `ThreeInside`          | `ThreeInside::new()`                 | constant `3` | 3      | 3rd                      |
+| `ThreeOutside`         | `ThreeOutside::new()`                | constant `3` | 3      | 3rd                      |
+
+## Family 15 — Risk / Performance
+
+Some risk metrics take a single `f64` (returns / equity), others take an
+`(asset, benchmark)` pair.
+
+| Indicator                  | Constructor                                  | Formula                          | warmup | Inputs at first emission |
+|----------------------------|----------------------------------------------|----------------------------------|--------|--------------------------|
+| `SharpeRatio`              | `SharpeRatio::new(20, 0.0)`                  | `period`                         | 20     | 20th                     |
+| `SortinoRatio`             | `SortinoRatio::new(20, 0.0)`                 | `period`                         | 20     | 20th                     |
+| `CalmarRatio`              | `CalmarRatio::new(20)`                       | `period`                         | 20     | 20th                     |
+| `OmegaRatio`               | `OmegaRatio::new(20, 0.0)`                   | `period`                         | 20     | 20th                     |
+| `MaxDrawdown`              | `MaxDrawdown::new(252)`                      | constant `1`                     | 1      | 1st                      |
+| `AverageDrawdown`          | `AverageDrawdown::new(20)`                   | `period`                         | 20     | 20th                     |
+| `DrawdownDuration`         | `DrawdownDuration::new()`                    | constant `1`                     | 1      | 1st                      |
+| `PainIndex`                | `PainIndex::new(20)`                         | `period`                         | 20     | 20th                     |
+| `ValueAtRisk`              | `ValueAtRisk::new(100, 0.95)`                | `period`                         | 100    | 100th                    |
+| `ConditionalValueAtRisk`   | `ConditionalValueAtRisk::new(100, 0.95)`     | `period`                         | 100    | 100th                    |
+| `ProfitFactor`             | `ProfitFactor::new(20)`                      | `period`                         | 20     | 20th                     |
+| `GainLossRatio`            | `GainLossRatio::new(20)`                     | `period`                         | 20     | 20th                     |
+| `RecoveryFactor`           | `RecoveryFactor::new()`                      | constant `1`                     | 1      | 1st                      |
+| `KellyCriterion`           | `KellyCriterion::new(100)`                   | `period`                         | 100    | 100th                    |
+| `TreynorRatio`             | `TreynorRatio::new(50, 0.0)`                 | `period`                         | 50     | 50th                     |
+| `InformationRatio`         | `InformationRatio::new(50)`                  | `period`                         | 50     | 50th                     |
+| `Alpha`                    | `Alpha::new(50, 0.0)`                        | `period`                         | 50     | 50th                     |
+
+## Family 16 — Market Profile
+
+All three require manual `reset()` at session boundaries.
+
+| Indicator         | Constructor                              | Formula      | warmup | Inputs at first emission |
+|-------------------|------------------------------------------|--------------|--------|--------------------------|
+| `ValueArea`       | `ValueArea::new(20, 50, 0.70)`           | `period`     | 20     | 20th                     |
+| `InitialBalance`  | `InitialBalance::classic()` (`12`)       | `period`     | 12     | 12th (then locks)         |
+| `OpeningRange`    | `OpeningRange::classic()` (`6`)          | `period`     | 6      | 6th (then locks; live `breakout_distance`) |
+
+## Additional Volume indicators
+
+| Indicator                  | Constructor                          | Formula                  | warmup | Inputs at first emission |
+|----------------------------|--------------------------------------|--------------------------|--------|--------------------------|
+| `AdOscillator`             | `AdOscillator::new()`                | constant `2`             | 2      | 2nd                      |
+| `AnchoredVwap`             | `AnchoredVwap::new()`                | `1` post-anchor          | n/a    | 1st bar after `set_anchor()` |
+| `Kvo`                      | `Kvo::classic()` (`34, 55, 13`)      | `slow + signal - 1`      | 67     | 67th                     |
+| `MarketFacilitationIndex`  | `MarketFacilitationIndex::new()`     | constant `1`             | 1      | 1st                      |
+| `Nvi`                      | `Nvi::new()`                         | constant `2`             | 2      | 2nd                      |
+| `Pvi`                      | `Pvi::new()`                         | constant `2`             | 2      | 2nd                      |
+| `Tsv`                      | `Tsv::new(18)`                       | `period + 1`             | 19     | 19th                     |
+| `Vzo`                      | `Vzo::new(14)`                       | `period + 1`             | 15     | 15th                     |
+| `VolumeOscillator`         | `VolumeOscillator::new(14, 28)`      | `slow`                   | 28     | 28th                     |
+| `DemandIndex`              | `DemandIndex::new(20)`               | `period + 1`             | 21     | 21st                     |
+
+## Additional Price Statistics indicators
+
+| Indicator                  | Constructor                                  | Formula                                              | warmup | Inputs at first emission |
+|----------------------------|----------------------------------------------|------------------------------------------------------|--------|--------------------------|
+| `Variance`                 | `Variance::new(20)`                          | `period`                                             | 20     | 20th                     |
+| `CoefficientOfVariation`   | `CoefficientOfVariation::new(20)`            | `period`                                             | 20     | 20th                     |
+| `Skewness`                 | `Skewness::new(20)`                          | `period`                                             | 20     | 20th                     |
+| `Kurtosis`                 | `Kurtosis::new(20)`                          | `period`                                             | 20     | 20th                     |
+| `StandardError`            | `StandardError::new(20)`                     | `period`                                             | 20     | 20th                     |
+| `RSquared`                 | `RSquared::new(20)`                          | `period`                                             | 20     | 20th                     |
+| `MedianAbsoluteDeviation`  | `MedianAbsoluteDeviation::new(20)`           | `period`                                             | 20     | 20th                     |
+| `Autocorrelation`          | `Autocorrelation::new(50, 1)`                | `period`                                             | 50     | 50th                     |
+| `HurstExponent`            | `HurstExponent::new(100, 4)`                 | `period`                                             | 100    | 100th                    |
+| `PearsonCorrelation`       | `PearsonCorrelation::new(50)`                | `period`                                             | 50     | 50th                     |
+| `Beta`                     | `Beta::new(50)`                              | `period`                                             | 50     | 50th                     |
+| `SpearmanCorrelation`      | `SpearmanCorrelation::new(50)`               | `period`                                             | 50     | 50th                     |
+| `DetrendedStdDev`          | `DetrendedStdDev::new(20)`                   | `period`                                             | 20     | 20th                     |
+
+## Additional Price Oscillators
+
+| Indicator                    | Constructor                              | Formula                  | warmup | Inputs at first emission |
+|------------------------------|------------------------------------------|--------------------------|--------|--------------------------|
+| `Apo`                        | `Apo::new(12, 26)`                       | `slow`                   | 26     | 26th                     |
+| `AwesomeOscillatorHistogram` | `AwesomeOscillatorHistogram::new(5, 34)` | `slow + 1`               | 35     | 35th                     |
+| `Cfo`                        | `Cfo::new(14)`                           | `period`                 | 14     | 14th                     |
+| `ZeroLagMacd`                | `ZeroLagMacd::classic()` (`12, 26, 9`)   | ZLEMA-chain warmup       | 50     | 50th                     |
+| `ElderImpulse`               | `ElderImpulse::classic()`                | `slow + signal - 1`      | 34     | 34th                     |
+| `Stc`                        | `Stc::classic()` (`23, 50, 10`)          | `slow + cycle + 1`       | 61     | 61st                     |
+
 ## "Off-by-one" cases worth memorising
 
 A few indicators look like they should warm up at `period` but in fact need
