@@ -175,3 +175,13 @@
 - [HeikinAshi](Indicator-HeikinAshi)
 - [Ichimoku](Indicator-Ichimoku)
 
+### Pivots & S/R
+
+- [Camarilla](Indicator-Camarilla)
+- [ClassicPivots](Indicator-ClassicPivots)
+- [DemarkPivots](Indicator-DemarkPivots)
+- [FibonacciPivots](Indicator-FibonacciPivots)
+- [WilliamsFractals](Indicator-WilliamsFractals)
+- [WoodiePivots](Indicator-WoodiePivots)
+- [ZigZag](Indicator-ZigZag)
+
