@@ -1,32 +1,35 @@
-# Information Ratio
+# Information Ratio (IR)
 
-> Average active return (asset minus benchmark) divided by the
-> tracking error (standard deviation of active returns) over a
-> rolling window. Measures how consistently the asset outperforms
-> the benchmark.
+> Mean active return (asset minus benchmark) divided by the
+> tracking error (volatility of active return). Quantifies skill in
+> beating a benchmark per unit of active-return volatility. A high
+> IR means consistent (low-noise) outperformance; near-zero IR
+> means the asset moves with the benchmark regardless of any small
+> alpha.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Risk / Performance                                               |
-| Input type          | `(f64, f64)` — `(asset_return, benchmark_return)` pair per bar    |
-| Output type         | `f64`                                                            |
-| Output range        | unbounded; typically `[-2, +2]` per-period                        |
-| Default parameters  | `period`                                                         |
-| Warmup period       | `period`                                                         |
-| Interpretation      | Consistency of out-/under-performance; > 0.5 per-period = strong |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Risk / Performance                                                   |
+| Input type          | `(f64, f64)` — (asset return, benchmark return) pair                 |
+| Output type         | `f64`                                                                |
+| Output range        | unbounded                                                            |
+| Default parameters  | `period` required (`>= 2`)                                            |
+| Warmup period       | `period`                                                             |
+| Interpretation      | `> 0.5` good active manager; `> 1` excellent                          |
 
 ## Formula
 
 ```
-active_t = asset_t - benchmark_t
-mean_active = mean(active over period)
-tracking_error = stddev(active over period)
-IR = mean_active / tracking_error                (0 if tracking_error == 0)
+active_t       = asset_t - benchmark_t
+tracking_error = stddev(active over window)            (sample, n-1)
+IR             = mean(active) / tracking_error
 ```
 
-See `crates/wickra-core/src/indicators/information_ratio.rs`.
+If tracking error is zero (asset perfectly tracks the benchmark
+over the window) the indicator returns `0.0` rather than `NaN`. See
+`crates/wickra-core/src/indicators/information_ratio.rs`.
 
 ## Parameters
 
@@ -34,10 +37,13 @@ See `crates/wickra-core/src/indicators/information_ratio.rs`.
 |----------|---------|---------|------------|-------------|
 | `period` | `usize` | none    | `>= 2`     | Rolling window. |
 
+`InformationRatio::new` returns `Error::InvalidPeriod` for
+`period < 2`.
+
 ## Inputs / Outputs
 
-`Indicator<Input = (f64, f64), Output = f64>`. Python:
-`float | None`; Node: `number | null`.
+`Indicator<Input = (f64, f64), Output = f64>`. Standard binding
+shapes.
 
 ## Warmup
 
@@ -45,9 +51,10 @@ See `crates/wickra-core/src/indicators/information_ratio.rs`.
 
 ## Edge cases
 
-- **Zero tracking error** (asset perfectly tracks benchmark).
-  Indicator returns 0 rather than diverging.
-- **Reset.** Clears the rolling pair window.
+- **Zero tracking error.** Output `0.0`.
+- **Negative IR.** Asset underperformed benchmark net of
+  volatility — typical for fund-of-funds with high fees.
+- **Reset.** Clears running sums.
 
 ## Examples
 
@@ -55,54 +62,81 @@ See `crates/wickra-core/src/indicators/information_ratio.rs`.
 
 ```rust
 use wickra::{Indicator, InformationRatio};
-let mut ir = InformationRatio::new(252)?;
-let v = ir.update((0.01, 0.008));
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut ir = InformationRatio::new(50)?;
+    for i in 0..100 {
+        let bench = (f64::from(i) * 0.1).sin() * 0.01;
+        let asset = bench + 0.001;  // 10bps daily alpha
+        let _ = ir.update((asset, bench));
+    }
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-ir = ta.InformationRatio(252)
+
+n = 100
+bench = np.sin(np.linspace(0, 10, n)) * 0.01
+asset = bench + 0.001
+ir = ta.InformationRatio(50)
+print(ir.batch(asset, bench)[-1])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const ir = new ta.InformationRatio(252);
+const wickra = require('wickra');
+const ir = new wickra.InformationRatio(50);
+const bench = Array.from({ length: 100 }, (_, i) => Math.sin(i * 0.1) * 0.01);
+const asset = bench.map(b => b + 0.001);
+console.log(ir.batch(asset, bench));
+```
+
+### Streaming
+
+```rust
+use wickra::{Indicator, InformationRatio};
+
+let mut ir = InformationRatio::new(252).unwrap();  // 1-year IR
+for (asset, bench) in return_stream {
+    if let Some(v) = ir.update((asset, bench)) {
+        // v = annualised IR (with daily returns)
+    }
+}
 ```
 
 ## Interpretation
 
-Information Ratio is the **active-management quality** measure:
-
-- **> 0.5 per period.** Manager / strategy consistently outperforms
-  benchmark.
-- **0.25 - 0.5.** Modest out-performance.
-- **< 0.25.** Out-performance is too noisy to be reliable.
-- **Negative.** Under-performs benchmark consistently.
-
-Annualise by `IR * sqrt(periods_per_year)` for the canonical
-fund-management number; institutional bar is annualised IR > 0.5.
+- **IR > 0.5.** Good active manager — consistent outperformance
+  with manageable noise.
+- **IR > 1.0.** Excellent — top-quartile institutional managers.
+- **IR < 0.** Underperformed benchmark net of volatility.
+- **IR = 0.** Either perfect tracking or zero alpha — boring
+  by design (index fund) or by failure (closet indexer).
 
 ## Common pitfalls
 
-- **Comparing IR across different benchmarks.** A manager's IR vs
-  SPY is not comparable to the same manager's IR vs an industry
-  ETF — the benchmark choice defines the question.
+- **Comparing across benchmarks.** IR is benchmark-relative;
+  same alpha against different benchmarks gives different IR.
+- **Frequency.** Daily IR is `1/√252` of annualised IR
+  approximately. Be explicit about which you're reporting.
+- **Tracking error inflation.** Adding leverage scales both
+  numerator and denominator; IR is approximately
+  leverage-invariant in steady state.
 
 ## References
 
-William Sharpe, "The Sharpe Ratio", *Journal of Portfolio
-Management* 1994 (Information Ratio is Sharpe's generalisation
-relative to any benchmark, not just risk-free).
+- Grinold & Kahn, *Active Portfolio Management* (1995, 2nd ed.
+  1999) — canonical IR treatment.
 
 ## See also
 
-- [Indicator-SharpeRatio](Indicator-SharpeRatio) — vs-risk-free
-  baseline.
-- [Indicator-Alpha](Indicator-Alpha) — CAPM-alpha companion.
-- [Indicator-TreynorRatio](Indicator-TreynorRatio) — beta-adjusted
-  analogue.
+- [SharpeRatio](Indicator-SharpeRatio) — own-volatility analog.
+- [TreynorRatio](Indicator-TreynorRatio) — beta-based analog.
+- [Alpha](Indicator-Alpha) — CAPM-adjusted active return.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

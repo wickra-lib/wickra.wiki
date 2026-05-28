@@ -1,48 +1,49 @@
 # Conditional Value at Risk (CVaR / Expected Shortfall)
 
-> Average return *in the tail below* the
-> [Indicator-ValueAtRisk](Indicator-ValueAtRisk) quantile —
-> answers "given that I'm in the bad tail, how bad is it?".
-> Output sign-flipped so a 7% expected-shortfall loss reports
-> as `0.07`.
+> Average return *in the tail below* the VaR threshold. Where
+> [ValueAtRisk](Indicator-ValueAtRisk) reports the loss *at* the
+> lower-tail quantile, CVaR averages **all** returns below that
+> quantile — the expected loss conditional on being in the bad tail.
+> A coherent risk measure (unlike VaR) — sub-additive across
+> portfolio positions.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Risk / Performance                                               |
-| Input type          | `f64` (per-period return)                                        |
-| Output type         | `f64` (loss magnitude — sign-flipped)                            |
-| Output range        | `[0, +∞)`                                                        |
-| Default parameters  | `period`, `confidence` required                                  |
-| Warmup period       | `period`                                                         |
-| Interpretation      | Mean loss in the bottom `(1-confidence)` of return distribution  |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Risk / Performance                                                   |
+| Input type          | `f64` — one period return per update                                 |
+| Output type         | `f64` — magnitude of expected tail loss                              |
+| Output range        | `[0, ∞)`                                                             |
+| Default parameters  | `period`, `confidence` both required                                 |
+| Warmup period       | `period`                                                             |
+| Interpretation      | "Average loss in the worst (1-c)% of cases" — always ≥ VaR           |
 
 ## Formula
 
 ```
-q = 1 - confidence
-sorted = ascending sort of last `period` returns
-tail_size = max(1, floor(q * period))         -- at least one sample
-tail = sorted[:tail_size]
-CVaR = -mean(tail)                            if mean(tail) < 0 else 0
+q       = 1 - confidence
+tail    = returns over window with rank fraction ≤ q
+CVaR    = -mean(tail)             if mean is negative
+CVaR    = 0                       otherwise
 ```
 
-By construction `CVaR ≥ VaR` — CVaR averages losses *beyond* the
-VaR threshold. See
+The tail comprises the `floor(q · n)` smallest returns; if floor
+rounds down to zero, the smallest single return is used so the
+metric stays defined for any `period ≥ 2`. By construction
+`CVaR ≥ VaR`. See
 `crates/wickra-core/src/indicators/conditional_value_at_risk.rs`.
 
 ## Parameters
 
-| Name         | Type    | Default | Constraint            | Description |
-|--------------|---------|---------|-----------------------|-------------|
-| `period`     | `usize` | none    | `>= 2`                | Rolling window. |
-| `confidence` | `f64`   | none    | finite, in `(0, 1)`   | Confidence level (same as VaR). |
+| Name         | Type    | Default | Constraint           | Description |
+|--------------|---------|---------|----------------------|-------------|
+| `period`     | `usize` | none    | `>= 2`               | Rolling window length. |
+| `confidence` | `f64`   | none    | finite, `(0, 1)`     | Same as VaR confidence level. |
 
 ## Inputs / Outputs
 
-`Indicator<Input = f64, Output = f64>`. Python: `float | None`;
-Node: `number | null`.
+Same as [ValueAtRisk](Indicator-ValueAtRisk).
 
 ## Warmup
 
@@ -50,63 +51,92 @@ Node: `number | null`.
 
 ## Edge cases
 
-- **Tail has all non-negative returns.** CVaR = 0 (no expected loss).
-- **`q * period < 1`.** Forces tail_size = 1 (use the worst single
-  return).
-- **Reset.** Clears the window.
+- **All-positive window.** Returns `0.0` (no tail loss).
+- **`floor(q · n) == 0`.** The smallest single return defines the
+  tail. Common for small windows / extreme confidence levels.
+- **CVaR ≥ VaR.** Always — CVaR averages losses *worse than* VaR.
+- **Reset.** Clears the rolling window.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{ConditionalValueAtRisk, Indicator};
-let mut c = ConditionalValueAtRisk::new(252, 0.95)?;
+use wickra::{BatchExt, ConditionalValueAtRisk, Indicator};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let returns: Vec<f64> = (0..200)
+        .map(|i| (f64::from(i) * 0.1).sin() * 0.02)
+        .collect();
+    let mut c = ConditionalValueAtRisk::new(100, 0.95)?;
+    println!("row 150 = {:?}", c.batch(&returns)[150]);
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-c = ta.ConditionalValueAtRisk(252, 0.95)
+
+returns = np.sin(np.linspace(0, 20, 200)) * 0.02
+c = ta.ConditionalValueAtRisk(100, 0.95)
+print(c.batch(returns)[150])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const c = new ta.ConditionalValueAtRisk(252, 0.95);
+const wickra = require('wickra');
+const c = new wickra.ConditionalValueAtRisk(100, 0.95);
+const returns = Array.from({ length: 200 }, (_, i) => Math.sin(i * 0.1) * 0.02);
+console.log(c.batch(returns)[150]);
+```
+
+### Streaming
+
+```rust
+use wickra::{ConditionalValueAtRisk, Indicator};
+
+let mut cvar = ConditionalValueAtRisk::new(252, 0.99).unwrap();
+for daily_return in return_stream {
+    if let Some(v) = cvar.update(daily_return) {
+        // v = expected daily loss in worst 1% of cases
+    }
+}
 ```
 
 ## Interpretation
 
-CVaR completes the VaR picture:
-
-- **VaR at 95%.** "I'm 95% sure I won't lose more than X."
-- **CVaR at 95%.** "When I'm in the worst 5%, I lose on average Y."
-
-Y is almost always larger than X — CVaR captures the *expected*
-loss in the tail, not just the quantile boundary. Required for
-many institutional risk-management frameworks (Basel III's
-Expected Shortfall capital requirements specifically replace VaR
-with CVaR).
+- **Expected tail loss.** A 95% CVaR of `0.035` means: in the
+  worst 5% of cases, the average daily loss is 3.5%.
+- **Coherent risk measure.** Sub-additive (portfolio CVaR ≤
+  sum of individual CVaRs), which makes it preferred over VaR for
+  capital-allocation decisions.
+- **Pair with VaR.** Report both — VaR tells the threshold,
+  CVaR tells how bad the tail beyond the threshold actually is.
 
 ## Common pitfalls
 
-- **Comparing CVaR thresholds to VaR thresholds 1:1.** CVaR ≥ VaR
-  by construction; setting both to 5% is asymmetric.
-- **Small `tail_size` instability.** With short windows and high
-  confidence, the tail can be a single sample → very noisy estimate.
+- **Confusing VaR and CVaR.** VaR is the *boundary*, CVaR is the
+  *average beyond the boundary*. Same data, different metrics.
+- **Period choice.** Same caveats as VaR — too-short windows
+  produce noisy tail estimates.
+- **Confidence level mismatch.** A 95% VaR and 99% CVaR are
+  different things; compare like with like.
 
 ## References
 
-R. T. Rockafellar, S. Uryasev, "Optimization of Conditional
-Value-at-Risk", *Journal of Risk* 2000.
+- Rockafellar & Uryasev, *Optimization of Conditional
+  Value-at-Risk*, *Journal of Risk*, 2000 — formalised CVaR as
+  a coherent risk measure.
 
 ## See also
 
-- [Indicator-ValueAtRisk](Indicator-ValueAtRisk) — the quantile
-  boundary CVaR averages beyond.
-- [Indicator-MaxDrawdown](Indicator-MaxDrawdown) — equity-curve
-  worst-case.
+- [ValueAtRisk](Indicator-ValueAtRisk) — quantile boundary.
+- [SortinoRatio](Indicator-SortinoRatio) — downside-deviation
+  alternative.
+- [MaxDrawdown](Indicator-MaxDrawdown) — drawdown-based loss
+  measure.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

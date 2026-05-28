@@ -1,45 +1,51 @@
 # Treynor Ratio
 
-> Sharpe-style risk-adjusted return where "risk" is replaced by
-> **Beta** — the asset's sensitivity to a benchmark — rather than
-> standard deviation. Useful for diversified portfolios where
-> idiosyncratic volatility has been mostly diversified away.
+> Sharpe's market-risk cousin: divides excess return by the asset's
+> sensitivity to a benchmark (Beta) rather than by its own
+> volatility. Useful for diversified portfolios where
+> idiosyncratic volatility has been mostly diversified away and the
+> dominant remaining risk is systematic / market exposure.
 
 ## Quick reference
 
-| Item                | Value                                                                 |
-|---------------------|-----------------------------------------------------------------------|
-| Family              | Risk / Performance                                                    |
-| Input type          | `(f64, f64)` — `(asset_return, benchmark_return)` pair per bar        |
-| Output type         | `f64`                                                                 |
-| Output range        | unbounded; typically `[-0.5, +0.5]` per-period                         |
-| Default parameters  | `period`, `risk_free`                                                  |
-| Warmup period       | `period`                                                              |
-| Interpretation      | Excess return per unit of systematic (beta) risk                      |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Risk / Performance                                                   |
+| Input type          | `(f64, f64)` — (asset return, benchmark return) pair per update      |
+| Output type         | `f64`                                                                |
+| Output range        | unbounded                                                            |
+| Default parameters  | `period`, `risk_free_per_period` both required                       |
+| Warmup period       | `period`                                                             |
+| Interpretation      | Excess return per unit of market-risk exposure                        |
 
 ## Formula
 
 ```
-cov_ab = (1/n) * Σ a*b − ā*b̄
-var_b  = (1/n) * Σ b² − b̄²
-Beta   = cov_ab / var_b                          (0 if var_b == 0)
-Treynor = (mean(asset) - risk_free) / Beta       (0 if Beta == 0)
+cov_ab  = (1/n) · Σ a·b - ā·b̄
+var_b   = (1/n) · Σ b² - b̄²
+Beta    = cov_ab / var_b
+Treynor = (mean(asset) - risk_free) / Beta
 ```
 
-See `crates/wickra-core/src/indicators/treynor_ratio.rs`.
+A flat benchmark window has zero variance and the indicator returns
+`0.0` rather than `NaN`. A near-zero `Beta` makes the ratio
+explode by construction. Each `update` is O(1) — running sums
+maintain `Σa, Σb, Σb², Σa·b`. See
+`crates/wickra-core/src/indicators/treynor_ratio.rs`.
 
 ## Parameters
 
-| Name        | Type    | Default | Constraint | Description |
-|-------------|---------|---------|------------|-------------|
-| `period`    | `usize` | none    | `>= 2`     | Rolling window. |
-| `risk_free` | `f64`   | none    | finite     | Per-period risk-free rate. |
+| Name                   | Type    | Default | Constraint | Description |
+|------------------------|---------|---------|------------|-------------|
+| `period`               | `usize` | none    | `> 1`      | Rolling window. |
+| `risk_free_per_period` | `f64`   | none    | finite     | Per-period RF rate. |
 
 ## Inputs / Outputs
 
-`Indicator<Input = (f64, f64), Output = f64>`. The `update` call
-takes `(asset_return, benchmark_return)`. Python: `float | None`
-return per `(asset, bench)` pair; Node: `number | null`.
+`Indicator<Input = (f64, f64), Output = f64>`. Python:
+`TreynorRatio(period, rf).batch(asset_returns, benchmark_returns)`
+returns a 1-D `np.ndarray` with `NaN` warmup. Node: same shape;
+`update(asset, benchmark)` returns `number | null`.
 
 ## Warmup
 
@@ -47,9 +53,12 @@ return per `(asset, bench)` pair; Node: `number | null`.
 
 ## Edge cases
 
-- **Zero variance in benchmark.** Beta = 0, Treynor = 0.
-- **Zero Beta.** Treynor = 0 (asset has no exposure to benchmark).
-- **Reset.** Clears the rolling pair window.
+- **Flat benchmark.** Variance zero; output `0.0`.
+- **Near-zero Beta.** Output explodes — handle with care.
+- **Negative Beta.** Asset moves opposite to benchmark; Treynor
+  can be negative for positive excess return (or positive for
+  negative excess return).
+- **Reset.** Clears running sums.
 
 ## Examples
 
@@ -57,55 +66,81 @@ return per `(asset, bench)` pair; Node: `number | null`.
 
 ```rust
 use wickra::{Indicator, TreynorRatio};
-let mut t = TreynorRatio::new(252, 0.0)?;
-let v = t.update((0.01, 0.005));   // 1% asset, 0.5% benchmark
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut tr = TreynorRatio::new(50, 0.0)?;
+    for i in 0..100 {
+        let bench = (f64::from(i) * 0.1).sin() * 0.01;
+        let asset = bench * 1.2 + 0.001;
+        let _ = tr.update((asset, bench));
+    }
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-t = ta.TreynorRatio(252, 0.0)
+
+n = 100
+bench = np.sin(np.linspace(0, 10, n)) * 0.01
+asset = bench * 1.2 + 0.001
+tr = ta.TreynorRatio(50, 0.0)
+print(tr.batch(asset, bench)[-1])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const t = new ta.TreynorRatio(252, 0.0);
+const wickra = require('wickra');
+const tr = new wickra.TreynorRatio(50, 0.0);
+const bench = Array.from({ length: 100 }, (_, i) => Math.sin(i * 0.1) * 0.01);
+const asset = bench.map(b => b * 1.2 + 0.001);
+console.log(tr.batch(asset, bench));
+```
+
+### Streaming
+
+```rust
+use wickra::{Indicator, TreynorRatio};
+
+let mut tr = TreynorRatio::new(252, 0.04 / 252.0).unwrap();
+for (asset, bench) in return_stream {
+    if let Some(v) = tr.update((asset, bench)) {
+        // v = annualised Treynor (if returns are daily)
+    }
+}
 ```
 
 ## Interpretation
 
-Treynor is the **systematic-risk-adjusted return**:
-
-- **> 0.5 per period.** Strong excess return per unit of beta.
-- **Treynor > Sharpe.** Asset's idiosyncratic vol is large relative
-  to its market exposure — diversification would help.
-- **Negative Treynor.** Asset underperforms risk-free on a
-  beta-adjusted basis.
-
-Used in CAPM-flavoured analysis where you want to know "is this
-asset paying me for its market exposure, ignoring noise?".
+- **Excess return per Beta unit.** Treynor > 0 = asset earned
+  more than its market-risk-implied return.
+- **For diversified portfolios.** Treynor is appropriate when
+  idiosyncratic risk is diversified — only systematic risk
+  remains.
+- **For single names.** Use Sharpe instead — Treynor underweights
+  unsystematic risk that matters for concentrated positions.
 
 ## Common pitfalls
 
-- **Computing without a meaningful benchmark.** If the benchmark
-  isn't actually a market proxy (e.g. you fed in random walk),
-  Beta is meaningless and Treynor is noise.
+- **Low Beta amplifies.** Treynor ratios for low-beta assets
+  swing wildly. Use carefully near `Beta = 0`.
+- **Benchmark choice.** Treynor depends on which benchmark you
+  pair against. Comparing Treynors against different benchmarks
+  is meaningless.
 
 ## References
 
-Jack Treynor, "How to Rate Management of Investment Funds",
-*Harvard Business Review* 1965.
+- Jack L. Treynor, *How to Rate Management of Investment Funds*,
+  *Harvard Business Review*, 1965 — original Treynor Ratio.
 
 ## See also
 
-- [Indicator-SharpeRatio](Indicator-SharpeRatio) — total-risk
-  analogue.
-- [Indicator-InformationRatio](Indicator-InformationRatio) —
-  active-return-per-tracking-error analogue.
-- [Indicator-Alpha](Indicator-Alpha) — CAPM alpha companion.
-- [Indicator-Beta](Indicator-Beta) — denominator exposed
-  standalone.
+- [SharpeRatio](Indicator-SharpeRatio) — own-volatility analog.
+- [InformationRatio](Indicator-InformationRatio) — alternative
+  benchmark-relative measure.
+- [Alpha](Indicator-Alpha) — closely-related CAPM measure.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

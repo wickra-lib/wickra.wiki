@@ -1,32 +1,32 @@
 # Gain / Loss Ratio
 
 > Average winning return divided by average losing return (in
-> absolute value) over a rolling window. Sister metric of
-> [Indicator-ProfitFactor](Indicator-ProfitFactor) — Gain/Loss
-> Ratio uses *averages*, Profit Factor uses *sums*.
+> magnitude). Answers "for the typical winning bar, how big is the
+> win compared to the typical losing bar?". Average-based cousin
+> of [ProfitFactor](Indicator-ProfitFactor) which sums rather than
+> averages.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Risk / Performance                                               |
-| Input type          | `f64` (per-period return or per-trade P&L)                       |
-| Output type         | `f64`                                                            |
-| Output range        | `[0, +∞)`; `+∞` if no losses                                      |
-| Default parameters  | `period`                                                         |
-| Warmup period       | `period`                                                         |
-| Interpretation      | Avg-win / avg-loss; > 2 = strong even with 50% win rate          |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Risk / Performance                                                   |
+| Input type          | `f64` — one period return per update                                 |
+| Output type         | `f64`                                                                |
+| Output range        | `[0, ∞)`; `∞` for all-positive window                                |
+| Default parameters  | `period` required                                                    |
+| Warmup period       | `period`                                                             |
+| Interpretation      | `> 1.5` typical win > 1.5× typical loss                              |
 
 ## Formula
 
 ```
-wins   = returns where r > 0   in the window
-losses = returns where r < 0   in the window
-avg_win  = mean(wins)
-avg_loss = mean(|losses|)
-GL = avg_win / avg_loss        (+∞ if avg_loss == 0 and avg_win > 0)
+avg_win  = mean(r for r in window if r > 0)
+avg_loss = mean(-r for r in window if r < 0)
+GLR      = avg_win / avg_loss
 ```
 
+If no losers: `f64::INFINITY`. If no winners and no losers: `0.0`.
 See `crates/wickra-core/src/indicators/gain_loss_ratio.rs`.
 
 ## Parameters
@@ -37,7 +37,7 @@ See `crates/wickra-core/src/indicators/gain_loss_ratio.rs`.
 
 ## Inputs / Outputs
 
-`Indicator<Input = f64, Output = f64>`.
+`Indicator<Input = f64, Output = f64>`. Standard binding shapes.
 
 ## Warmup
 
@@ -45,63 +45,93 @@ See `crates/wickra-core/src/indicators/gain_loss_ratio.rs`.
 
 ## Edge cases
 
-- **No losing bars.** `+∞` output if any winning bar; 0 if all
-  zeros.
-- **No winning bars.** Output = 0.
-- **Reset.** Clears window.
+- **No losers.** Output = `Inf`.
+- **No winners.** Output = `0`.
+- **Vs ProfitFactor.** GLR averages typical sizes; PF sums total
+  amounts. Same data, different perspective:
+  - High GLR with low PF = few large wins, many small losses
+  - Low GLR with high PF = many small wins, few large losses
+- **Reset.** Clears the rolling window.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{GainLossRatio, Indicator};
-let mut gl = GainLossRatio::new(100)?;
+use wickra::{BatchExt, GainLossRatio, Indicator};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let returns: Vec<f64> = (0..100)
+        .map(|i| (f64::from(i) * 0.2).sin() * 0.01)
+        .collect();
+    let mut g = GainLossRatio::new(20)?;
+    println!("row 50 = {:?}", g.batch(&returns)[50]);
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-gl = ta.GainLossRatio(100)
+
+returns = np.sin(np.linspace(0, 20, 100)) * 0.01
+g = ta.GainLossRatio(20)
+print(g.batch(returns)[50])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const gl = new ta.GainLossRatio(100);
+const wickra = require('wickra');
+const g = new wickra.GainLossRatio(20);
+const returns = Array.from({ length: 100 }, (_, i) => Math.sin(i * 0.2) * 0.01);
+console.log(g.batch(returns)[50]);
+```
+
+### Streaming
+
+```rust
+use wickra::{GainLossRatio, Indicator};
+
+let mut g = GainLossRatio::new(100).unwrap();
+for trade_pnl in trade_stream {
+    if let Some(v) = g.update(trade_pnl) {
+        // Typical win/loss size ratio
+    }
+}
 ```
 
 ## Interpretation
 
-Gain/Loss tells you the **typical win vs typical loss**:
-
-- **> 2.** Average winner is at least twice the average loser —
-  a 50% win rate becomes very profitable.
-- **1 - 2.** Tradable with a good win rate.
-- **< 1.** Wins are smaller than losses — needs > 50% win rate
-  to be profitable.
-
-Pair with win-rate to get a complete picture: GL = 1 with win-rate
-60% is profitable; GL = 3 with win-rate 30% is profitable. GL = 1
-with win-rate 50% is break-even.
+- **GLR > 1.5.** Wins are 1.5× larger than losses on average — a
+  positive-expectancy strategy if hit rate is at least 40%.
+- **Pair with win rate.** Expectancy = `win_rate · GLR -
+  (1 - win_rate)`. A 50% win rate with GLR 2.0 gives expectancy
+  `0.5·2 - 0.5 = 0.5` (positive).
+- **Trend-following profile.** Trend strategies typically have
+  GLR > 2 with hit rates 30-40% (many small losses, a few
+  large wins).
+- **Mean-reversion profile.** MR strategies typically have GLR < 1
+  with hit rates 60-70% (many small wins, occasional large losses).
 
 ## Common pitfalls
 
-- **Confusing with ProfitFactor.** PF = sum/sum, GL = mean/mean.
-  They differ when you have many small wins vs few big ones (GL
-  punishes small wins more).
+- **GLR alone is incomplete.** Pair with hit rate / win-rate
+  for full picture.
+- **Infinity handling.** Same as ProfitFactor — cap display or
+  skip when `Inf`.
 
 ## References
 
-Standard trade-statistics output of every backtester since
-TradeStation EasyLanguage (early 1990s).
+- Standard performance-analytics measure; documented in any
+  modern backtesting text (Pardo 2008, Lopez de Prado 2018).
 
 ## See also
 
-- [Indicator-ProfitFactor](Indicator-ProfitFactor) — sum-based
-  analogue.
-- [Indicator-OmegaRatio](Indicator-OmegaRatio) — threshold-based
-  gain/loss ratio.
+- [ProfitFactor](Indicator-ProfitFactor) — sum-based cousin.
+- [KellyCriterion](Indicator-KellyCriterion) — uses GLR
+  components for sizing.
+- [OmegaRatio](Indicator-OmegaRatio) — threshold-aware variant.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

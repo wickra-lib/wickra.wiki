@@ -1,28 +1,29 @@
 # Average Drawdown
 
 > Mean drawdown over the rolling window — the typical drawdown
-> depth rather than the worst. Complements
-> [Indicator-MaxDrawdown](Indicator-MaxDrawdown): MDD answers "how
-> bad does it get?", AvgDD answers "how bad is it usually?".
+> depth during the period. Scans the trailing window, tracks the
+> running peak inside the window, and reports the mean of all
+> bar-by-bar drawdowns. Equivalent to the **Pain Index** (see
+> [PainIndex](Indicator-PainIndex)).
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Risk / Performance                                               |
-| Input type          | `f64` (per-period return)                                        |
-| Output type         | `f64`                                                            |
-| Output range        | `[0, +∞)`; practically `[0, 1]`                                  |
-| Default parameters  | `period`                                                         |
-| Warmup period       | `period`                                                         |
-| Interpretation      | Mean drawdown per bar; cleaner risk metric than MDD              |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Risk / Performance                                                   |
+| Input type          | `f64` — one equity-curve sample per update                           |
+| Output type         | `f64`                                                                |
+| Output range        | `[0, 1]` (fraction of peak)                                          |
+| Default parameters  | `period` required                                                    |
+| Warmup period       | `period`                                                             |
+| Interpretation      | Average drawdown depth over window — "typical pain"                   |
 
 ## Formula
 
 ```
-build equity over window; for each bar t inside window:
-    dd_t = (max(equity over [0, t]) - equity_t) / max(equity over [0, t])
-AvgDD = mean(dd_t)
+peak_t   = running max over window up to t
+dd_t     = (peak_t - equity_t) / peak_t       (0 if no drawdown)
+AvgDD    = mean(dd_t over window)
 ```
 
 See `crates/wickra-core/src/indicators/average_drawdown.rs`.
@@ -31,7 +32,7 @@ See `crates/wickra-core/src/indicators/average_drawdown.rs`.
 
 | Name     | Type    | Default | Constraint | Description |
 |----------|---------|---------|------------|-------------|
-| `period` | `usize` | none    | `> 0`      | Rolling window. |
+| `period` | `usize` | none    | `> 0`      | Rolling window length. |
 
 ## Inputs / Outputs
 
@@ -43,59 +44,86 @@ See `crates/wickra-core/src/indicators/average_drawdown.rs`.
 
 ## Edge cases
 
-- **Monotonic equity.** AvgDD = 0.
-- **Reset.** Clears window.
+- **Same metric as PainIndex.** This indicator and PainIndex emit
+  identical values — they exist as separate types for naming
+  convenience.
+- **Monotonically rising equity.** AvgDD = 0 throughout.
+- **Reset.** Clears the rolling window.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{AverageDrawdown, Indicator};
-let mut a = AverageDrawdown::new(252)?;
+use wickra::{AverageDrawdown, BatchExt, Indicator};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let equity = vec![100.0, 110.0, 100.0, 95.0, 88.0, 90.0, 92.0, 95.0, 100.0, 105.0];
+    let mut adv = AverageDrawdown::new(10)?;
+    println!("{:?}", adv.batch(&equity).last());
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-a = ta.AverageDrawdown(252)
+
+equity = np.array([100, 110, 100, 95, 88, 90, 92, 95, 100, 105], dtype=float)
+adv = ta.AverageDrawdown(10)
+print(adv.batch(equity)[-1])
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const a = new ta.AverageDrawdown(252);
+const wickra = require('wickra');
+const adv = new wickra.AverageDrawdown(10);
+console.log(adv.batch([100, 110, 100, 95, 88, 90, 92, 95, 100, 105]));
+```
+
+### Streaming
+
+```rust
+use wickra::{AverageDrawdown, Indicator};
+
+let mut adv = AverageDrawdown::new(252).unwrap();
+for equity in equity_stream {
+    if let Some(v) = adv.update(equity) {
+        // v is the typical drawdown depth over last year
+    }
+}
 ```
 
 ## Interpretation
 
-AvgDD smooths over the single worst-case to give a sense of
-*persistent* discomfort:
-
-- **AvgDD ≈ MDD.** Strategy lives in a sustained drawdown — bad
-  shape.
-- **AvgDD << MDD.** Strategy has one bad episode but mostly OK —
-  better shape.
-
-Useful for sizing risk: AvgDD is the drawdown you should expect
-typical, not worst-case.
+- **Typical pain.** Where MaxDrawdown reports worst case, AvgDD
+  reports the typical experience. A strategy can have low MaxDD
+  but high AvgDD if it spends a lot of time under water.
+- **Vs UlcerIndex.** UlcerIndex squares drawdowns before
+  averaging — punishes deep drawdowns disproportionately.
+  AvgDD = PainIndex weights all drawdowns equally.
+- **Reporting.** Often paired with MaxDD: "worst 20% / typical
+  5%" tells a more complete risk story than either alone.
 
 ## Common pitfalls
 
-- **Treating AvgDD as a substitute for MDD.** Both are needed — a
-  low AvgDD with a high MDD still means catastrophic outlier risk.
+- **Confusing with MaxDrawdown.** Average ≠ maximum. Two strategies
+  with the same MaxDD can have very different AvgDDs.
+- **Period choice.** Same as MaxDrawdown — short windows forget
+  past drawdowns.
 
 ## References
 
-Standard portfolio-analytics measure. Documented in
-*Risk Quantitative Investment Solutions* by Riccardo Rebonato (2010).
+- Same as [PainIndex](Indicator-PainIndex) — Thomas Becker's pain
+  measure.
 
 ## See also
 
-- [Indicator-MaxDrawdown](Indicator-MaxDrawdown) — worst-case
-  sibling.
-- [Indicator-PainIndex](Indicator-PainIndex) — area-under-drawdown
-  integral.
+- [PainIndex](Indicator-PainIndex) — same metric, alternative name.
+- [MaxDrawdown](Indicator-MaxDrawdown) — worst case.
+- [UlcerIndex](Indicator-UlcerIndex) — RMS variant.
+- [DrawdownDuration](Indicator-DrawdownDuration) — time-under-water.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

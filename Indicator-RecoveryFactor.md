@@ -1,59 +1,57 @@
 # Recovery Factor
 
-> Net return divided by the maximum drawdown of the equity series
-> seen so far. Streaming metric — does not have a fixed window;
-> tracks first input as the seed and updates with every new equity
-> sample.
+> Cumulative net return divided by maximum drawdown — measured from
+> the very first observation, not over a rolling window. Tracks the
+> running all-time peak and the deepest drawdown seen so far.
+> `Recovery > 1` means the strategy has earned more than it ever
+> lost on the way.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Risk / Performance                                               |
-| Input type          | `f64` (equity level — not return!)                               |
-| Output type         | `f64`                                                            |
-| Output range        | unbounded; > 1 = recovered to net-positive                       |
-| Default parameters  | none                                                              |
-| Warmup period       | `1`                                                              |
-| Interpretation      | Net return per unit of worst drawdown experienced                |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Risk / Performance                                                   |
+| Input type          | `f64` — one equity-curve sample per update                           |
+| Output type         | `f64`                                                                |
+| Output range        | unbounded; `0.0` when no drawdown                                     |
+| Default parameters  | none — `RecoveryFactor::new()`                                       |
+| Warmup period       | `1`                                                                  |
+| Interpretation      | Total return divided by worst-ever drawdown                          |
 
 ## Formula
 
 ```
-on first input v:  first = peak = v;  max_dd = 0
-on each subsequent input v:
-    peak = max(peak, v)
-    dd   = (peak - v) / peak    if peak > 0 else 0
-    max_dd = max(max_dd, dd)
-    last = v
-
-RecoveryFactor = (last / first - 1) / max_dd     (0 if max_dd == 0)
+peak       = max(equity since start)
+trough_dd  = max((peak - equity) / peak)
+net_return = (equity_last / equity_first) - 1
+Recovery   = net_return / trough_dd
 ```
 
-Unlike Sharpe / Calmar / etc., RecoveryFactor takes **equity
-levels** as input, not returns. See
+A pure uptrend has no drawdown and the indicator reports `0.0`
+(undefined ratio). Cumulative-from-start rather than rolling-
+windowed: user must reset to re-start the count. Each `update` is
+O(1). See
 `crates/wickra-core/src/indicators/recovery_factor.rs`.
 
 ## Parameters
 
-None.
+None — `RecoveryFactor::new()` takes no arguments.
 
 ## Inputs / Outputs
 
-`Indicator<Input = f64, Output = f64>`. Python: `float | None`;
-Node: `number | null`.
+`Indicator<Input = f64, Output = f64>`. Python: 1-D output (no
+warmup `NaN` beyond bar 0). Node: same.
 
 ## Warmup
 
-`warmup_period() == 1`. The first input seeds the indicator.
+`warmup_period() == 1`.
 
 ## Edge cases
 
-- **No drawdown.** RecoveryFactor = 0 by convention.
-- **All-negative inputs.** Peak stays at the first input; outputs
-  remain non-sensical (don't feed negative equity).
-- **Reset.** Clears seed / peak / drawdown.
-- **NaN inputs.** Carry previous value (don't advance peak or dd).
+- **First bar.** Seeds `first` to the input; output `0.0`.
+- **No drawdown.** Output `0.0` (ratio undefined).
+- **Cumulative.** No rolling window — `reset()` to restart.
+- **Reset.** Clears peak, drawdown, and first-value cache.
 
 ## Examples
 
@@ -61,59 +59,77 @@ Node: `number | null`.
 
 ```rust
 use wickra::{Indicator, RecoveryFactor};
-let mut rf = RecoveryFactor::new();
-// Feed equity values, not returns
-for eq in [1.00, 1.05, 1.10, 1.02, 0.95, 1.08, 1.15] {
-    rf.update(eq);
+
+fn main() {
+    let mut r = RecoveryFactor::new();
+    for v in [100.0, 110.0, 105.0, 95.0, 88.0, 100.0, 120.0, 130.0] {
+        r.update(v);
+    }
+    println!("recovery = {:?}", r.value());
 }
-println!("recovery factor: {:?}", rf.value());
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-rf = ta.RecoveryFactor()
+
+equity = np.array([100, 110, 105, 95, 88, 100, 120, 130], dtype=float)
+r = ta.RecoveryFactor()
+print(r.batch(equity)[-1])  # > 1.0
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const rf = new ta.RecoveryFactor();
+const wickra = require('wickra');
+const r = new wickra.RecoveryFactor();
+console.log(r.batch([100, 110, 105, 95, 88, 100, 120, 130]));
+```
+
+### Streaming
+
+```rust
+use wickra::{Indicator, RecoveryFactor};
+
+let mut r = RecoveryFactor::new();
+for equity in equity_stream {
+    if let Some(v) = r.update(equity) {
+        if v > 1.0 { /* strategy has recovered all losses + profit */ }
+    }
+}
 ```
 
 ## Interpretation
 
-Recovery Factor answers "did I make back **what I lost**?":
-
-- **RF > 1.** Net return exceeds the worst drawdown — strategy
-  recovered the drawdown and then some.
-- **RF = 1.** Net return equals the worst drawdown — break-even on
-  drawdown-adjusted terms.
-- **RF < 1.** Net return is less than the worst drawdown — even if
-  net-positive, drawdown size is larger than net profit.
-
-The fundamental "is the drawdown worth it?" check.
+- **Recovery > 1.** Strategy has earned more than its worst
+  drawdown — net positive on a risk-adjusted basis.
+- **Recovery > 5.** Excellent long-term performance — modest
+  drawdowns relative to total gains.
+- **Recovery = 0.** Either no net return (flat) or no drawdown
+  (pure uptrend). Both edge cases.
+- **Vs Calmar.** Calmar uses *mean* return; Recovery uses
+  *total* return. Calmar is per-period normalized; Recovery is
+  cumulative.
 
 ## Common pitfalls
 
-- **Feeding returns instead of equity levels.** RecoveryFactor
-  expects equity (running NAV). If you feed period returns,
-  outputs are meaningless.
-- **Stateless interpretation.** RecoveryFactor is monotonically
-  history-tracking — it does not roll forward. The value at bar t
-  reflects the entire history since the last `reset()`.
+- **Cumulative semantics.** Recovery starts from the first bar
+  ever fed. For "since X" analysis, reset at X.
+- **Confusing with Calmar.** Calmar = mean return / MDD;
+  Recovery = total return / MDD. Both useful, different
+  questions.
 
 ## References
 
-Standard equity-curve metric. Documented in Pardo's
-*Evaluation and Optimization of Trading Strategies* (2008).
+- Standard portfolio-analytics measure popularised by Robbins-
+  Gosshein. Documented in modern backtesting texts.
 
 ## See also
 
-- [Indicator-MaxDrawdown](Indicator-MaxDrawdown) — denominator,
-  exposed standalone but for returns-input not equity-input.
-- [Indicator-CalmarRatio](Indicator-CalmarRatio) — similar
-  ratio over a rolling window.
+- [CalmarRatio](Indicator-CalmarRatio) — rolling cousin.
+- [MaxDrawdown](Indicator-MaxDrawdown) — the denominator.
+- [DrawdownDuration](Indicator-DrawdownDuration) — time-under-water
+  sibling.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

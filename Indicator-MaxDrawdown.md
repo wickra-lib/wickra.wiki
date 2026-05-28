@@ -1,116 +1,145 @@
-# Max Drawdown
+# Max Drawdown (MDD)
 
-> Rolling maximum drawdown of the equity curve constructed from the
-> per-period returns over the last `period` bars. Always non-negative
-> (`0` = no drawdown; `0.20` = 20% drawdown).
+> The deepest peak-to-trough decline within a trailing window.
+> Operates on an equity-curve sample (or any non-negative value
+> series). Output is the magnitude of the worst drawdown as a
+> non-negative fraction (`0.20` = 20% drop from peak). Amortised
+> O(1) per update via a monotonically-decreasing deque.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Risk / Performance                                               |
-| Input type          | `f64` (per-period return)                                        |
-| Output type         | `f64` (drawdown magnitude in [0, ∞))                              |
-| Output range        | `[0, +∞)`; practically `[0, 1]` if returns are fractional        |
-| Default parameters  | `period`                                                         |
-| Warmup period       | `period`                                                         |
-| Interpretation      | Peak-to-trough loss over the rolling window                       |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Risk / Performance                                                   |
+| Input type          | `f64` — one equity-curve sample per update                           |
+| Output type         | `f64`                                                                |
+| Output range        | `[0, 1]` (fraction of peak)                                          |
+| Default parameters  | `period` required                                                    |
+| Warmup period       | `1` (running peak emits from first input)                            |
+| Interpretation      | Worst drawdown over the rolling window                                |
 
 ## Formula
 
 ```
-build equity curve from compounded returns over the window:
-   equity_0 = 1
-   equity_t = equity_{t-1} * (1 + return_t)
-
-peak = max(equity)
-trough = min(equity after the peak)
-MDD = (peak - trough) / peak       (0 if peak <= 0)
+peak_t      = running max of equity over the trailing period bars
+drawdown_t  = (equity_t - peak_t) / peak_t                  (negative)
+MaxDrawdown = -min(drawdown_t over window)                  (positive magnitude)
 ```
 
-The drawdown is the worst peak-to-trough percentage decline within
-the window — not a percentage of the *latest* equity, but of the
-peak reached. See `crates/wickra-core/src/indicators/max_drawdown.rs`.
+A monotonically rising equity curve has MDD = 0. Setting `period`
+≥ the number of bars you will ever feed makes the metric
+effectively *cumulative* — the running peak is never dropped from
+the window. See
+`crates/wickra-core/src/indicators/max_drawdown.rs`.
 
 ## Parameters
 
 | Name     | Type    | Default | Constraint | Description |
 |----------|---------|---------|------------|-------------|
-| `period` | `usize` | none    | `> 0`      | Rolling window length. |
+| `period` | `usize` | none    | `> 0`      | Rolling window length. Use very large value for cumulative MDD. |
 
 ## Inputs / Outputs
 
-`Indicator<Input = f64, Output = f64>`. Python: `float | None`;
-Node: `number | null`.
+`Indicator<Input = f64, Output = f64>`. Python / Node: 1-D output,
+each value the MDD over the trailing window ending at that bar.
 
 ## Warmup
 
-`warmup_period() == period`.
+`warmup_period() == 1`. Emits from the first input (MDD = 0).
 
 ## Edge cases
 
-- **Monotonic uptrend.** MDD = 0.
-- **Window starts with the worst drawdown.** Captured as soon as
-  the trough is in the rolling window; falls off the back as the
-  window slides past.
-- **Reset.** Clears the window.
+- **Monotonically rising input.** MDD = 0 throughout.
+- **Recovery to new peak.** Once equity exceeds the prior peak,
+  the running peak updates and subsequent drawdowns are measured
+  from the new peak.
+- **Negative equity.** Possible with leveraged products; this
+  indicator assumes positive equity for the fractional drawdown
+  to be meaningful.
+- **Reset.** Clears the rolling deque.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{Indicator, MaxDrawdown};
-let mut mdd = MaxDrawdown::new(252)?;
+use wickra::{BatchExt, Indicator, MaxDrawdown};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let equity = vec![100.0, 110.0, 100.0, 95.0, 88.0, 90.0, 92.0, 95.0, 100.0, 105.0, 106.0];
+    let mut mdd = MaxDrawdown::new(10)?;
+    let out = mdd.batch(&equity);
+    println!("MDD at last bar: {:?}", out.last());  // ~0.20 (110 -> 88)
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-mdd = ta.MaxDrawdown(252)
+
+equity = np.array([100, 110, 100, 95, 88, 90, 92, 95, 100, 105, 106], dtype=float)
+mdd = ta.MaxDrawdown(10)
+print(mdd.batch(equity))
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const mdd = new ta.MaxDrawdown(252);
+const wickra = require('wickra');
+const mdd = new wickra.MaxDrawdown(10);
+console.log(mdd.batch([100, 110, 100, 95, 88, 90, 92, 95, 100, 105, 106]));
+```
+
+### Streaming
+
+```rust
+use wickra::{Indicator, MaxDrawdown};
+
+let mut mdd = MaxDrawdown::new(252).unwrap();
+for equity in equity_stream {
+    let dd = mdd.update(equity).unwrap();
+    if dd > 0.10 { /* warning: > 10% drawdown */ }
+}
 ```
 
 ## Interpretation
 
-Max Drawdown is the **worst-case downside** within the rolling
-window:
-
-- **0.10 = 10% drawdown.** Likely tolerable for most strategies.
-- **0.20 = 20%.** Painful; many retail traders stop here.
-- **0.50+.** Severe; usually triggers institutional risk-management
-  intervention.
-
-Pair with [Indicator-DrawdownDuration](Indicator-DrawdownDuration)
-to measure both *how deep* and *how long* drawdowns are.
+- **MDD measures pain.** A 20% MDD means the strategy lost 20%
+  from its peak before recovering (or before the window slid past
+  the drawdown).
+- **Combine with Calmar.** Return / MDD = [Calmar](Indicator-CalmarRatio).
+- **Window choice.** Use `period = 252` for "trailing one-year
+  MDD" on daily returns; a much larger period for cumulative
+  history.
 
 ## Common pitfalls
 
-- **Comparing MDD across rolling windows of different lengths.**
-  Larger window = more chances to capture a deeper drawdown.
-- **Confusing rolling MDD with all-time MDD.** Rolling MDD falls
-  off as the worst trough slides out of the window; all-time MDD
-  never decreases.
+- **Misinterpreting magnitude.** Output is positive (e.g.
+  `0.15` = 15% drop). Don't confuse with a signed drawdown
+  series.
+- **Period too short.** A `period = 20` MDD only "remembers" the
+  last 20 bars; a deeper drawdown earlier disappears from the
+  window. Use longer windows for risk reporting.
+- **Cumulative confusion.** If you want all-time MDD, pick a
+  `period` larger than your total sample length — the running
+  peak never gets dropped.
 
 ## References
 
-The concept dates to the 1960s. The bounded-window version exposed
-here is a Wickra streaming-first reformulation.
+- Standard portfolio-management measure; documented in
+  Magdon-Ismail & Atiya, *Maximum Drawdown*, *Risk Magazine*,
+  October 2004 — formal statistical treatment.
 
 ## See also
 
-- [Indicator-AverageDrawdown](Indicator-AverageDrawdown) — typical
-  drawdown depth rather than worst.
-- [Indicator-DrawdownDuration](Indicator-DrawdownDuration) —
-  time-under-water companion.
-- [Indicator-PainIndex](Indicator-PainIndex) — integrated
-  drawdown-area measure.
-- [Indicator-CalmarRatio](Indicator-CalmarRatio) — return/MDD.
+- [AverageDrawdown](Indicator-AverageDrawdown) — average drawdown
+  cousin.
+- [DrawdownDuration](Indicator-DrawdownDuration) — time-under-water
+  metric.
+- [PainIndex](Indicator-PainIndex) — equivalent to AverageDrawdown.
+- [UlcerIndex](Indicator-UlcerIndex) — RMS-weighted alternative.
+- [CalmarRatio](Indicator-CalmarRatio) — return / MDD ratio.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.
