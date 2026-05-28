@@ -1,108 +1,112 @@
 # Ichimoku Kinko Hyo
 
-> The full five-line Ichimoku cloud system. Tenkan, Kijun, Senkou Span
-> A/B and Chikou Span computed from rolling high/low midpoints with
-> forward / backward displacement for the cloud and lagging span.
+> The five-line Ichimoku cloud chart. Bundles Tenkan-sen,
+> Kijun-sen, Senkou Span A, Senkou Span B, and Chikou Span into a
+> single indicator output. The two Senkou Spans form the **Kumo**
+> (cloud) which acts as dynamic support/resistance; Chikou shows
+> the close of the *current* bar lagged backwards onto the chart.
+> Standard parameters are `(9, 26, 52, 26)`.
 
 ## Quick reference
 
-| Item                | Value                                                                                                          |
-|---------------------|----------------------------------------------------------------------------------------------------------------|
-| Family              | Ichimoku & Charts                                                                                              |
-| Input type          | `Candle` (uses `high`, `low`, `close`)                                                                         |
-| Output type         | `IchimokuOutput { tenkan, kijun, senkou_a, senkou_b, chikou: Option<f64> }`                                    |
-| Output range        | unbounded; tracks price scale                                                                                  |
-| Default parameters  | `tenkan_period = 9`, `kijun_period = 26`, `senkou_b_period = 52`, `displacement = 26`                          |
-| Warmup period       | `max(kijun_period, senkou_b_period) + displacement` (78 for defaults — Senkou A/B visible only after the shift)|
-| Interpretation      | Multi-line trend / momentum / support-resistance system; cloud direction = trend bias                          |
+| Item                | Value                                                                                                       |
+|---------------------|-------------------------------------------------------------------------------------------------------------|
+| Family              | Ichimoku & Charts                                                                                            |
+| Input type          | `Candle`                                                                                                    |
+| Output type         | `IchimokuOutput { tenkan, kijun, senkou_a, senkou_b, chikou: Option<f64> }`                                 |
+| Output range        | unbounded (price-units)                                                                                     |
+| Default parameters  | `tenkan = 9`, `kijun = 26`, `senkou_b = 52`, `displacement = 26`                                            |
+| Warmup period       | `senkou_b_period + displacement - 1` (77 at defaults)                                                       |
+| Interpretation      | Multi-line trend / support / resistance system; price above cloud = bull, below = bear                       |
 
 ## Formula
 
-Let `mid(n)` denote the midpoint of the last `n` highs and lows:
-`(max(high) + min(low)) / 2`. At step *t*:
-
 ```
-tenkan_t   = mid(tenkan_period)            -- 9-period midpoint
-kijun_t    = mid(kijun_period)             -- 26-period midpoint
-senkou_a_t = visible at t: ((tenkan + kijun) / 2) computed at step t - displacement
-senkou_b_t = visible at t: mid(senkou_b_period) computed at step t - displacement
-chikou_t   = close at step t - displacement
+tenkan_t   = (max(high, tenkan_period) + min(low, tenkan_period)) / 2
+kijun_t    = (max(high, kijun_period)  + min(low, kijun_period))  / 2
+
+leading_a_t = (tenkan_t + kijun_t) / 2
+leading_b_t = (max(high, senkou_b_period) + min(low, senkou_b_period)) / 2
+
+// What's visible at step t:
+senkou_a_visible_t = leading_a_{t - displacement}
+senkou_b_visible_t = leading_b_{t - displacement}
+chikou_visible_t   = close_{t - displacement}
 ```
 
-Senkou A/B are shifted *forward* `displacement` bars on the chart (drawn
-into the future from the bar that produced them); the streaming view
-exposes the value that is currently visible at bar *t*, i.e. the one
-that was computed `displacement` bars ago. The two Senkou Spans
-together form the **Kumo** (cloud). See
+The two Senkou spans are computed at time `t - displacement` and
+displayed at time `t` — the indicator emits the *visible* values
+(i.e. lagged), which matches every TA library that processes
+candles in chronological order. See
 `crates/wickra-core/src/indicators/ichimoku.rs`.
 
 ## Parameters
 
 | Name              | Type    | Default | Constraint | Description |
 |-------------------|---------|---------|------------|-------------|
-| `tenkan_period`   | `usize` | `9`     | `> 0`      | Window for Tenkan-sen midpoint. |
-| `kijun_period`    | `usize` | `26`    | `> 0`      | Window for Kijun-sen midpoint and Senkou A base. |
-| `senkou_b_period` | `usize` | `52`    | `> 0`      | Window for Senkou Span B midpoint. |
-| `displacement`    | `usize` | `26`    | `> 0`      | Forward/backward chart shift for the cloud + Chikou. |
+| `tenkan_period`   | `usize` | `9`     | `> 0`      | Conversion-line midpoint window. |
+| `kijun_period`    | `usize` | `26`    | `> 0`      | Base-line midpoint window. |
+| `senkou_b_period` | `usize` | `52`    | `> 0`      | Leading Span B midpoint window. |
+| `displacement`    | `usize` | `26`    | `> 0`      | Forward shift for Senkou A/B and backward shift for Chikou. |
 
-`Ichimoku::classic()` constructs the standard `(9, 26, 52, 26)`. Any
-`0` parameter returns `Error::PeriodZero`.
+`Ichimoku::new` returns `Error::PeriodZero` for any zero argument.
+`Ichimoku::classic()` returns the `(9, 26, 52, 26)` factory.
 
 ## Inputs / Outputs
 
-```rust
-impl Indicator for Ichimoku {
-    type Input = Candle;
-    type Output = IchimokuOutput;
-}
-```
+`Indicator<Input = Candle, Output = IchimokuOutput>` with five
+`Option<f64>` fields. Any field that doesn't have enough history is
+`None` independently — Tenkan can emit while Senkou B is still
+`None`, etc.
 
-`IchimokuOutput` carries **five `Option<f64>` fields**: any field that
-is not yet defined (insufficient history) is `None`. This is a
-multi-output indicator — `update` returns `Some(IchimokuOutput)` once
-the very first field becomes computable, but inner fields may still be
-`None` until each line has enough history. Python returns a namedtuple
-with the same fields; Node returns
-`{ tenkan, kijun, senkouA, senkouB, chikou }` with `null` for missing
-fields.
+- **Python.** `Ichimoku(...).batch(high, low, close)` returns an
+  `(n, 5)` `float64` array with columns
+  `[tenkan, kijun, senkou_a, senkou_b, chikou]`; `NaN` for `None`.
+- **Node.** Flat `number[]` of length `n * 5`; streaming
+  `update(candle)` returns `{ tenkan, kijun, senkouA, senkouB,
+  chikou } | null`.
 
 ## Warmup
 
-`warmup_period() == max(kijun_period, senkou_b_period) + displacement`
-— 78 for the classic defaults. Tenkan reaches `Some` first (at bar 9
-with defaults), Kijun at bar 26, Senkou A at `kijun + displacement = 52`,
-Senkou B at `senkou_b + displacement = 78`, Chikou at `displacement = 26`.
+`warmup_period() == senkou_b_period + displacement − 1`. At
+defaults that's `52 + 26 − 1 = 77` — Senkou B needs its own 52-bar
+midpoint **and** a 26-bar history of those midpoints to displace
+from. Intermediate fields fill earlier:
+
+- `tenkan`: `tenkan_period` bars.
+- `kijun`: `kijun_period` bars.
+- `senkou_a` (visible): requires `kijun_period + displacement − 1`
+  bars (`51` at defaults).
+- `senkou_b` (visible): requires `senkou_b_period + displacement
+  − 1` bars (`77`).
+- `chikou`: `displacement + 1` bars.
 
 ## Edge cases
 
-- **Partial readiness.** Early bars emit `Some(IchimokuOutput { … })`
-  where some fields are still `None`. Callers should check each field
-  individually before using it for signal generation.
-- **Constant inputs.** Highs and lows equal across the window collapse
-  every midpoint to that price; all five lines converge on the same
-  value once their respective windows fill.
-- **Reset.** `reset()` clears the rolling-window state, the Senkou
-  forward buffer and the Chikou close ring; the next bar restarts the
-  full 78-bar warmup.
-- **NaN / infinity.** Rejected by `Candle::new` upstream.
+- **Insufficient history.** Each field is independently `None`
+  until its own backing window has filled; the multi-field
+  output gracefully reflects partial availability.
+- **Constant input.** All five lines converge to the constant
+  (`tenkan` and `kijun` equal the midpoint of the constant
+  high/low pair).
+- **Reset.** Clears all rolling buffers and the candle history.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{Candle, Ichimoku, Indicator};
+use wickra::{BatchExt, Candle, Ichimoku, Indicator};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let candles: Vec<Candle> = (0..100).map(|i| {
+        let b = 100.0 + (f64::from(i) * 0.2).sin() * 5.0;
+        Candle::new(b, b + 1.0, b - 1.0, b, 1.0, i as i64).unwrap()
+    }).collect();
     let mut ich = Ichimoku::classic();
-    for i in 0..100 {
-        let base = 100.0 + (f64::from(i) * 0.2).sin() * 5.0;
-        let c = Candle::new(base, base + 1.0, base - 1.0, base + 0.3, 10.0, i64::from(i))?;
-        if let Some(o) = ich.update(c) {
-            if let (Some(t), Some(k)) = (o.tenkan, o.kijun) {
-                println!("bar {i:3}  tenkan={:6.2}  kijun={:6.2}", t, k);
-            }
-        }
+    if let Some(o) = ich.batch(&candles)[80] {
+        println!("tenkan={:?} kijun={:?} senkou_a={:?}",
+                 o.tenkan, o.kijun, o.senkou_a);
     }
     Ok(())
 }
@@ -114,67 +118,90 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 import numpy as np
 import wickra as ta
 
-ich = ta.Ichimoku()              # classic 9 / 26 / 52 / 26 defaults
-n = 200
-t = np.arange(n, dtype=np.float64)
-high  = 100 + np.sin(t * 0.1) * 5 + 1
-low   = 100 + np.sin(t * 0.1) * 5 - 1
-close = 100 + np.sin(t * 0.1) * 5
-print(ich.batch(high, low, close).shape)   # (200, 5) — five columns
+t = np.arange(100)
+base = 100 + np.sin(t * 0.2) * 5
+high = base + 1
+low  = base - 1
+close = base
+
+ich = ta.Ichimoku(9, 26, 52, 26)
+out = ich.batch(high, low, close)
+print('shape:', out.shape)  # (100, 5)
+print('row 80:', out[80])  # tenkan, kijun, senkou_a, senkou_b, chikou
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const ich = new ta.Ichimoku();
-const out = ich.batch(highArr, lowArr, closeArr);
-// out is a Float64Array packing 5 values per bar
+const wickra = require('wickra');
+const ich = new wickra.Ichimoku(9, 26, 52, 26);
+const t = Array.from({ length: 100 }, (_, i) => i);
+const base = t.map(i => 100 + Math.sin(i * 0.2) * 5);
+const flat = ich.batch(base.map(b => b + 1), base.map(b => b - 1), base);
+console.log('row 80 tenkan:', flat[80 * 5 + 0]);
+console.log('row 80 kijun :', flat[80 * 5 + 1]);
+```
+
+### Streaming
+
+```rust
+use wickra::{Candle, Ichimoku, Indicator};
+
+let mut ich = Ichimoku::classic();
+for bar in candle_stream {
+    if let Some(o) = ich.update(bar) {
+        // Cloud-state classification
+        if let (Some(a), Some(b)) = (o.senkou_a, o.senkou_b) {
+            let above_cloud = bar.close > a.max(b);
+            let below_cloud = bar.close < a.min(b);
+            // ...
+        }
+    }
+}
 ```
 
 ## Interpretation
 
-Ichimoku is a complete trading system in one indicator:
-
-- **Cloud direction.** Senkou A above Senkou B = bullish cloud (uptrend
-  context); A below B = bearish. The Kumo "twist" (A/B crossover) often
-  marks a regime change.
-- **Price vs cloud.** Price above the cloud = bullish; price inside =
-  consolidation; price below = bearish.
-- **Tenkan/Kijun crossover.** Tenkan above Kijun = short-term momentum
-  up; cross down = short-term momentum down.
-- **Chikou validation.** Chikou above the price from `displacement`
-  bars ago = bullish confirmation; below = bearish.
-
-All four signals confirming is the "perfect setup". Real-world signals
-usually rely on three of four being aligned.
+- **Cloud (Kumo).** Bounded above by `max(senkou_a, senkou_b)` and
+  below by `min(...)`. Price above the cloud = bullish; below =
+  bearish; inside = neutral / consolidation. Cloud thickness
+  reflects regime strength.
+- **Tenkan / Kijun cross.** Tenkan above Kijun = short-term
+  bullish; Tenkan crossing above Kijun = bullish trigger.
+  Symmetric for sell.
+- **Chikou.** Confirms momentum — Chikou above prior price action
+  = bullish confirmation.
+- **Cloud twist (Senkou A crosses B).** Foreshadows a future
+  trend shift. Because Senkou spans are displaced forward by
+  `displacement` bars in their *target* representation, a visible
+  twist today happened in the underlying data `displacement` bars
+  ago — read carefully.
 
 ## Common pitfalls
 
-- **Forgetting that Senkou A/B are *displaced*.** At bar *t* the
-  visible Senkou values are computed from bar *t − 26* (defaults).
-  Don't compare them to *bar t* highs and lows for confirmation —
-  they're the cloud projected at *t* from data 26 bars ago.
-- **Chikou drawn forward instead of backward.** In a chart, Chikou is
-  the current close drawn `displacement` bars *back*. The streaming
-  `chikou` field exposes the close from `displacement` bars ago, so
-  the chart and the streaming output line up at the same bar index.
-- **Using Ichimoku on too-short windows.** With the default 78-bar
-  warmup, Ichimoku is meaningless on a 100-bar series. Use it on
-  windows of at least 300-400 bars (a few days of intraday or a year
-  of daily data).
+- **Conflating forward and backward shifts.** Senkou Spans are
+  displaced forward (shown ahead of the current bar);
+  Chikou backward (shown behind). Wickra emits the values that
+  are *visible at the current bar* — i.e. the lagged versions.
+- **Reading partial output.** Tenkan can be `Some` while Senkou B
+  is `None` — each field is independent. Downstream code must
+  check each `Option` separately.
+- **Long warmup.** 77 bars at defaults. Backtests on short data
+  see mostly warmup.
 
 ## References
 
-Ichimoku Kinko Hyo (一目均衡表, *one-glance equilibrium chart*) was
-designed by Goichi Hosoda over the 1930s-1960s and published in his
-1969 book *Ichimoku Kinko Hyo*. The English-language reference is
-Manesh Patel's *Trading with Ichimoku Clouds* (2010).
+- Goichi Hosoda (publishing as "Ichimoku Sanjin"), 1968 — original
+  Japanese-language treatment.
+- Manesh Patel, *Trading with Ichimoku Clouds* (2010) — modern
+  English-language reference.
 
 ## See also
 
-- [Indicator-HeikinAshi](Indicator-HeikinAshi) — alternative
-  chart-smoothing companion in the same family.
-- [Indicator-Sma](Indicator-Sma) / [Indicator-Ema](Indicator-Ema) —
-  simpler trend lines for comparison.
+- [HeikinAshi](Indicator-HeikinAshi) — paired Japanese-charting
+  transform.
+- [SuperTrend](Indicator-SuperTrend) — alternative
+  trend-and-stop system.
+- [BollingerBands](Indicator-BollingerBands) — Western analogue
+  for dynamic support/resistance.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

@@ -1,92 +1,89 @@
 # Heikin-Ashi
 
-> Japanese candle-smoothing transform. Each Heikin-Ashi candle's OHLC
-> is a recursive average of the previous Heikin-Ashi candle and the
-> current real candle, producing a smoother chart where the noise of
-> single-bar reversals is filtered out.
+> "Average bar" — a Japanese candle-smoothing transform that
+> emphasises trend continuity. Each Heikin-Ashi candle's OHLC is
+> derived from the real candle plus the previous Heikin-Ashi
+> candle, so consecutive same-colour HA bars confirm a trend more
+> cleanly than raw candles. Streaming O(1) state machine — one HA
+> candle per real candle, starting from the very first bar.
 
 ## Quick reference
 
-| Item                | Value                                                                       |
-|---------------------|-----------------------------------------------------------------------------|
-| Family              | Ichimoku & Charts                                                           |
-| Input type          | `Candle` (uses `open`, `high`, `low`, `close`)                              |
-| Output type         | `HeikinAshiOutput { open, high, low, close: f64 }`                          |
-| Output range        | unbounded; tracks the input price scale                                     |
-| Default parameters  | none — no configurable parameter                                            |
-| Warmup period       | `1` (seeded from the first bar's `(open + close) / 2`)                      |
-| Interpretation      | Smoothed candles; persistent series of same-direction HA candles = trend    |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Ichimoku & Charts                                                    |
+| Input type          | `Candle`                                                             |
+| Output type         | `HeikinAshiOutput { open, high, low, close: f64 }`                   |
+| Output range        | unbounded (price-units)                                              |
+| Default parameters  | none — `HeikinAshi::new()`                                           |
+| Warmup period       | `1`                                                                  |
+| Interpretation      | Smoothed candle series; same-colour HA streaks confirm trend         |
 
 ## Formula
 
-For each input candle:
-
 ```
-ha_close = (open + high + low + close) / 4
-ha_open  = (prev_ha_open + prev_ha_close) / 2     (first bar: (open + close) / 2)
-ha_high  = max(high, ha_open, ha_close)
-ha_low   = min(low,  ha_open, ha_close)
+ha_close_t = (open_t + high_t + low_t + close_t) / 4
+
+ha_open_t  = (ha_open_{t-1} + ha_close_{t-1}) / 2    (recursive)
+ha_open_1  = (open_1 + close_1) / 2                    (seed for first bar)
+
+ha_high_t  = max(high_t, ha_open_t, ha_close_t)
+ha_low_t   = min(low_t,  ha_open_t, ha_close_t)
 ```
 
-The recursion means each Heikin-Ashi candle "remembers" the previous
-HA values, smoothing transient noise away. See
-`crates/wickra-core/src/indicators/heikin_ashi.rs`.
+See `crates/wickra-core/src/indicators/heikin_ashi.rs`. The
+transform is purely local except for `ha_open`, which depends on
+the previous HA candle.
 
 ## Parameters
 
-None. `HeikinAshi::new()` takes no arguments.
+None — `HeikinAshi::new()` takes no arguments.
 
 ## Inputs / Outputs
 
-```rust
-impl Indicator for HeikinAshi {
-    type Input = Candle;
-    type Output = HeikinAshiOutput;
-}
-```
+`Indicator<Input = Candle, Output = HeikinAshiOutput>` with four
+fields (`open, high, low, close`).
 
-`HeikinAshiOutput` carries four `f64` fields — `open`, `high`, `low`,
-`close`. Python returns a 4-tuple per bar (or 2-D ndarray with four
-columns in batch). Node returns
-`{ open, high, low, close } | null`.
+- **Python.** `HeikinAshi().batch(open, high, low, close)` returns
+  an `(n, 4)` `float64` array with columns
+  `[open, high, low, close]`.
+- **Node.** Flat `number[]` of length `n * 4`; streaming
+  `update(candle)` returns `{ open, high, low, close } | null`
+  (only `null` on a non-finite candle, never on first bar).
 
 ## Warmup
 
-`warmup_period() == 1`. The very first bar produces a defined HA
-candle by seeding `ha_open` from `(open + close) / 2` instead of the
-recursive `(prev_ha_open + prev_ha_close) / 2`.
+`warmup_period() == 1`. The first input emits a Heikin-Ashi candle
+seeded with `ha_open_1 = (open + close) / 2`.
 
 ## Edge cases
 
-- **First bar.** Seed convention is `ha_open = (open + close) / 2`;
-  all four fields are well-defined from the very first input.
-- **Constant series.** `ha_open` converges to the constant price
-  geometrically; the `ha_high` / `ha_low` are clamped to the same
-  price.
-- **Reset.** `reset()` clears the previous HA-open / HA-close pair so
-  the next bar reseeds from `(open + close) / 2` again.
-- **NaN / infinity.** Rejected by `Candle::new` upstream.
+- **First bar seeding.** `ha_open` for bar 1 uses the seed
+  formula, not the recursion. Subsequent bars use the recursion.
+- **Constant input.** All four HA fields converge to the constant
+  (the average of identical values is the same value).
+- **Strict trend confirmation.** When `ha_open > ha_close` for
+  many consecutive bars, the HA candle bodies are all bearish
+  (red) — a continuous "no-wick on top" sequence is the canonical
+  HA strong-downtrend visual.
+- **Reset.** Clears the previous-HA cache.
 
 ## Examples
 
 ### Rust
 
 ```rust
-use wickra::{Candle, HeikinAshi, Indicator};
+use wickra::{BatchExt, Candle, HeikinAshi, Indicator};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let candles: Vec<Candle> = (0..10).map(|i| {
+        let b = 100.0 + f64::from(i);
+        Candle::new(b, b + 1.0, b - 1.0, b + 0.5, 1.0, i as i64).unwrap()
+    }).collect();
     let mut ha = HeikinAshi::new();
-    let bars = [
-        Candle::new(100.0, 102.0, 99.0, 101.0, 10.0, 0)?,
-        Candle::new(101.0, 103.0, 100.0, 102.0, 10.0, 1)?,
-        Candle::new(102.0, 102.5, 100.5, 101.0, 10.0, 2)?,
-    ];
-    for b in bars {
-        let o = ha.update(b).expect("HA emits on every input");
-        println!(
-            "ha_open={:.2}  ha_high={:.2}  ha_low={:.2}  ha_close={:.2}",
-            o.open, o.high, o.low, o.close,
-        );
+    let out = ha.batch(&candles);
+    if let Some(o) = out[5] {
+        println!("HA row 5: open={}  close={}", o.open, o.close);
     }
     Ok(())
 }
@@ -98,60 +95,82 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 import numpy as np
 import wickra as ta
 
+n = 10
+base = 100 + np.arange(n, dtype=float)
+o = base
+h = base + 1
+l = base - 1
+c = base + 0.5
+
 ha = ta.HeikinAshi()
-o = np.array([100.0, 101.0, 102.0])
-h = np.array([102.0, 103.0, 102.5])
-l = np.array([ 99.0, 100.0, 100.5])
-c = np.array([101.0, 102.0, 101.0])
-print(ha.batch(o, h, l, c))   # (3, 4) ndarray
+out = ha.batch(o, h, l, c)
+print('shape:', out.shape)  # (10, 4)
+print('row 5:', out[5])     # [ha_open, ha_high, ha_low, ha_close]
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const ha = new ta.HeikinAshi();
-const out = ha.batch(openArr, highArr, lowArr, closeArr);
-// Float64Array packing 4 values per bar
+const wickra = require('wickra');
+const ha = new wickra.HeikinAshi();
+const n = 10;
+const base = Array.from({ length: n }, (_, i) => 100 + i);
+const flat = ha.batch(base, base.map(b => b + 1), base.map(b => b - 1), base.map(b => b + 0.5));
+console.log('row 5 ha_open :', flat[5 * 4]);
+console.log('row 5 ha_close:', flat[5 * 4 + 3]);
+```
+
+### Streaming
+
+```rust
+use wickra::{Candle, HeikinAshi, Indicator};
+
+let mut ha = HeikinAshi::new();
+for bar in candle_stream {
+    let o = ha.update(bar).unwrap();
+    let bullish = o.close > o.open;
+    // Use HA candle colour as trend confirmation
+}
 ```
 
 ## Interpretation
 
-Heikin-Ashi is not a signal generator on its own — it's a chart
-representation. The two patterns most traders look for:
-
-- **Same-colour streak.** A run of green (close > open) HA candles
-  with no upper wick = strong uptrend; a run of red with no lower
-  wick = strong downtrend.
-- **Doji / small body.** When the HA body shrinks and wicks appear on
-  both sides, the trend is exhausting — common entry signal for
-  reversal traders.
-
-Because HA smooths out single-bar reversals, it lags real-candle entries
-by 1-2 bars but cuts whipsaw noise dramatically. Pair with real-candle
-volume (`Obv`, `Cmf`) for confirmation.
+- **Trend smoothing.** Consecutive same-colour HA candles confirm
+  a trend; a HA candle with a small body and long wicks signals
+  potential reversal.
+- **No-wick HA candles.** A bullish HA candle with no lower wick
+  (`ha_low == ha_open`) means the bar's true low was inside the
+  HA body — a strong-trend visual.
+- **Vs raw candles.** HA hides individual-bar noise; great for
+  reading regimes at a glance. But because HA candles aren't
+  actual prices, any *level* read off HA (e.g. "support at HA
+  low") will not match real-price stops.
 
 ## Common pitfalls
 
-- **Trading HA candles like real candles.** A pullback that's invisible
-  on the HA chart can still stop you out in the real market — entries
-  / exits must be placed against the real OHLC, not the HA OHLC.
-- **Computing HA on already-smoothed data.** Feeding HA candles
-  back through HA again produces over-smoothed noise that lags the
-  real market by 3-5 bars.
-- **Comparing across resampled timeframes.** A 1-day HA candle is
-  not the daily aggregation of 5-minute HA candles — the recursion
-  depends on the exact bar sequence and breaks under resampling.
+- **Trading HA levels as real prices.** HA candles are smoothed
+  averages — `ha_high` is not necessarily a touched price. Stop
+  orders set at HA levels will be wrong.
+- **Confusing HA candles with real candles.** Many beginners
+  apply pattern-recognition (e.g. doji, hammer) to HA candles.
+  These patterns were developed on raw candles; their statistical
+  edge does not transfer to HA.
+- **Multi-timeframe surprises.** HA on a 1-min chart aggregated
+  to 5-min HA is **not** equivalent to HA on 5-min raw candles.
+  HA is order-dependent.
 
 ## References
 
-Heikin-Ashi (平均足, *average bar*) was developed by Munehisa Homma in
-the 18th century alongside the rest of Japanese candlestick analysis
-and popularised in the West by Steve Nison's *Beyond Candlesticks*
-(1994).
+- Steve Nison, *Beyond Candlesticks* (1994) — covers Heikin-Ashi
+  among Japanese charting variants.
+- Various Japanese-trading practitioner texts (Heikin-Ashi was
+  popularised in Japan long before its Western adoption).
 
 ## See also
 
-- [Indicator-Ichimoku](Indicator-Ichimoku) — paired chart-system
-  companion in the same family.
+- [Ichimoku](Indicator-Ichimoku) — companion Japanese-charting
+  system.
+- [Doji](Indicator-Doji), [Hammer](Indicator-Hammer),
+  [Engulfing](Indicator-Engulfing) — candlestick patterns
+  (use on raw candles, *not* HA).
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

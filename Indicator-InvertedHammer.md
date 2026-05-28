@@ -1,56 +1,58 @@
 # Inverted Hammer
 
-> Single-bar bullish reversal pattern: small body near the bottom
-> of the bar, long upper wick (at least twice the body), little / no
-> lower wick. Conceptually a Hammer flipped vertically — same
-> bullish meaning when it appears at the *bottom* of a downtrend.
+> Single-bar bullish reversal candidate. The mirror of a Hammer:
+> small real body near the bottom of the bar, a long upper shadow
+> at least twice the body, and a short or absent lower shadow.
+> Read as a failed test of upper resistance that may foreshadow a
+> bullish reversal.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Candlestick Patterns                                             |
-| Input type          | `Candle`                                                         |
-| Output type         | `f64` — `+1.0` if pattern detected, `0.0` otherwise              |
-| Output range        | `{0, +1}`                                                        |
-| Default parameters  | none                                                             |
-| Warmup period       | `1`                                                              |
-| Interpretation      | Bottom-rejection pattern; bullish in a downtrend context         |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Candlestick Patterns                                                 |
+| Input type          | `Candle`                                                             |
+| Output type         | `f64` — `+1.0` if Inverted Hammer, `0.0` otherwise                   |
+| Output range        | `{0.0, +1.0}`                                                        |
+| Default parameters  | none — `InvertedHammer::new()`                                       |
+| Warmup period       | `1`                                                                  |
+| Interpretation      | Bullish reversal candidate (in downtrend context)                    |
 
 ## Formula
 
 ```
-body          = abs(close - open)
-upper_wick    = high - max(open, close)
-lower_wick    = min(open, close) - low
-range         = high - low
+body         = |close - open|
+upper_shadow = high - max(open, close)
+lower_shadow = min(open, close) - low
 
-emit +1.0 if range > 0
-       AND upper_wick >= 2 * body
-       AND lower_wick <= body
-       AND body / range >= small_body_min
+inverted = (upper_shadow >= 2 · body)
+        AND (lower_shadow <= body)
+        AND (body > 0)
 ```
 
-The shape is a Hammer with the long wick on top instead of below.
-See `crates/wickra-core/src/indicators/inverted_hammer.rs`.
+Output is `+1.0` when the shape matches, `0.0` otherwise. See
+`crates/wickra-core/src/indicators/inverted_hammer.rs`.
 
 ## Parameters
 
-None.
+None — `InvertedHammer::new()` takes no arguments. Shape ratios
+are fixed.
 
 ## Inputs / Outputs
 
-`Indicator<Input = Candle, Output = f64>`.
+`Indicator<Input = Candle, Output = f64>`. Python / Node: same
+shape as [Hammer](Indicator-Hammer).
 
 ## Warmup
 
-`warmup_period() == 1`.
+`warmup_period() == 1`. Stateless.
 
 ## Edge cases
 
-- **Long lower wick.** Disqualifies — that's a regular Hammer.
-- **Doji-thin body.** Filtered out by the body-floor.
-- **Reset.** No state.
+- **Zero-body bar.** Pure Doji is not an Inverted Hammer.
+- **No trend filter.** Shape only — combine with a trend
+  indicator for actionable signals.
+- **Reset.** Stateless.
 
 ## Examples
 
@@ -58,48 +60,80 @@ None.
 
 ```rust
 use wickra::{Candle, Indicator, InvertedHammer};
-let mut h = InvertedHammer::new();
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Inverted Hammer: o=100.5, h=105, l=100, c=100  — long upper shadow
+    let c = Candle::new(100.5, 105.0, 100.0, 100.2, 1.0, 0)?;
+    let mut ih = InvertedHammer::new();
+    println!("{:?}", ih.update(c));
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-h = ta.InvertedHammer()
+
+o = np.array([100.5])
+h = np.array([105.0])
+l = np.array([100.0])
+c = np.array([100.2])
+
+ih = ta.InvertedHammer()
+print(ih.batch(o, h, l, c))
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const h = new ta.InvertedHammer();
+const wickra = require('wickra');
+const ih = new wickra.InvertedHammer();
+console.log(ih.batch([100.5], [105], [100], [100.2]));
+```
+
+### Streaming
+
+```rust
+use wickra::{Candle, Indicator, InvertedHammer};
+
+let mut ih = InvertedHammer::new();
+for bar in candle_stream {
+    if ih.update(bar) == Some(1.0) {
+        /* inverted hammer — combine with downtrend filter */
+    }
+}
 ```
 
 ## Interpretation
 
-Inverted Hammer in a **downtrend** is the conventional bullish
-reversal — buyers tested higher prices and got rejected, but the
-small body high in the bar shows they're starting to dominate the
-session.
-
-Less reliable than the regular Hammer in isolation; usually paired
-with a next-bar confirmation candle.
+- **Bullish reversal candidate.** Most powerful at the bottom of
+  a downtrend. Buyers tried to push price up; sellers pushed
+  back, but the failed attempt itself often signals exhaustion.
+- **Vs Hammer.** Hammer: long lower shadow. Inverted Hammer:
+  long upper shadow. Both bullish reversal candidates in
+  downtrend context but different price-action stories.
+- **Vs Shooting Star.** Identical shape; Inverted Hammer is the
+  *bullish* reading (after downtrend), Shooting Star is the
+  *bearish* reading (after uptrend). Context determines
+  interpretation.
 
 ## Common pitfalls
 
-- **Confusing with Shooting Star.** Same shape, different *context*
-  — Shooting Star is bearish in an uptrend, Inverted Hammer is
-  bullish in a downtrend. Wickra's `InvertedHammer` is the
-  bullish-context detector; use [Indicator-ShootingStar](Indicator-ShootingStar)
-  for the bearish version.
+- **Confusing with Shooting Star.** Same shape, opposite trend
+  context. See [ShootingStar](Indicator-ShootingStar).
+- **Treating shape alone as actionable.** Without downtrend
+  context, an Inverted Hammer is just a candle.
 
 ## References
 
-Steve Nison, *Japanese Candlestick Charting Techniques* (1991).
+- Steve Nison, *Japanese Candlestick Charting Techniques* (1991).
 
 ## See also
 
-- [Indicator-Hammer](Indicator-Hammer) — long-lower-wick sibling.
-- [Indicator-ShootingStar](Indicator-ShootingStar) — same shape,
-  bearish context.
+- [Hammer](Indicator-Hammer) — long lower shadow variant.
+- [ShootingStar](Indicator-ShootingStar) — same shape, bearish
+  reading.
+- [HangingMan](Indicator-HangingMan) — Hammer's bearish twin.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

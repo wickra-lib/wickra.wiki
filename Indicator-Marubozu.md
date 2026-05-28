@@ -1,58 +1,67 @@
 # Marubozu
 
-> Single-bar high-conviction pattern: body fills almost the entire
-> bar with essentially no upper or lower wick. Bullish Marubozu
-> (`+1`) on a strong-green bar; bearish (`-1`) on a strong-red bar.
+> Single-bar strong-continuation candle with body equal to range and
+> (almost) no shadows. A clean directional bar — one side won the
+> entire bar with no contest. Signals strong momentum in the
+> direction of the body.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Candlestick Patterns                                             |
-| Input type          | `Candle`                                                         |
-| Output type         | `f64` — `+1.0` bullish, `-1.0` bearish, `0.0` none               |
-| Output range        | `{-1, 0, +1}`                                                    |
-| Default parameters  | none                                                             |
-| Warmup period       | `1`                                                              |
-| Interpretation      | Strong-momentum single-bar signal — continuation in trend        |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Candlestick Patterns                                                 |
+| Input type          | `Candle`                                                             |
+| Output type         | `f64` — `+1.0` bullish, `-1.0` bearish, `0.0` otherwise              |
+| Output range        | `{-1.0, 0.0, +1.0}`                                                  |
+| Default parameters  | `shadow_tolerance = 0.05` (5% of range per shadow)                   |
+| Warmup period       | `1`                                                                  |
+| Interpretation      | Strong momentum confirmation in the direction of the body            |
 
 ## Formula
 
 ```
-body         = abs(close - open)
 range        = high - low
-upper_wick   = high - max(open, close)
-lower_wick   = min(open, close) - low
+upper_shadow = high - max(open, close)
+lower_shadow = min(open, close) - low
 
-emit +1.0 if close > open AND body / range >= 0.95 AND upper_wick <= 0.01 * range AND lower_wick <= 0.01 * range
-     -1.0 if close < open AND same wick / body constraints
-     0.0  otherwise
+shadows OK = (upper_shadow <= tol · range)
+          AND (lower_shadow <= tol · range)
+
+bullish (+1.0): shadows OK AND close > open
+bearish (-1.0): shadows OK AND close < open
+otherwise: 0.0
 ```
 
-The ≥ 95% body-to-range threshold and tiny-wick tolerance are
-Wickra's reading of the textbook "almost no wick" Nison spec. See
-`crates/wickra-core/src/indicators/marubozu.rs`.
+`shadow_tolerance` defaults to `0.05` (5% of bar range allowed on
+each side). See `crates/wickra-core/src/indicators/marubozu.rs`.
 
 ## Parameters
 
-None.
+| Name               | Type  | Default | Constraint        | Description |
+|--------------------|-------|---------|-------------------|-------------|
+| `shadow_tolerance` | `f64` | `0.05`  | finite, `[0, 1)`  | Max allowed shadow as fraction of range. |
+
+`Marubozu::new` returns `Error::InvalidPeriod` for out-of-range
+`shadow_tolerance`. `Marubozu::default()` returns the `0.05`
+factory.
 
 ## Inputs / Outputs
 
-`Indicator<Input = Candle, Output = f64>`.
+`Indicator<Input = Candle, Output = f64>`. Python: `Marubozu(tol).batch(open, high, low, close)`
+returns a 1-D `np.ndarray`. Node: same; `update(candle)` returns
+`number | null`.
 
 ## Warmup
 
-`warmup_period() == 1`.
+`warmup_period() == 1`. Stateless.
 
 ## Edge cases
 
-- **Tiny wicks.** Wickra allows up to 1% of range as a wick (handles
-  floating-point representation issues where open / close don't
-  *exactly* match high / low even on a true Marubozu print).
-- **Doji.** Range != 0 but body ≈ 0 — pattern fails the
-  body/range floor.
-- **Reset.** No state.
+- **Zero-body bar.** Doji-style bars have body = 0; the `>` /
+  `<` strict inequality fails, output is `0.0`.
+- **Tolerance choice.** `0.0` (strict zero shadows) is rarely
+  satisfied by real data; `0.05` (5%) is a practical default.
+- **Reset.** Stateless.
 
 ## Examples
 
@@ -60,50 +69,82 @@ None.
 
 ```rust
 use wickra::{Candle, Indicator, Marubozu};
-let mut m = Marubozu::new();
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Bullish Marubozu: open=100, close=110, high=110.05, low=99.95
+    let c = Candle::new(100.0, 110.05, 99.95, 110.0, 1.0, 0)?;
+    let mut m = Marubozu::default();
+    println!("{:?}", m.update(c));  // +1.0
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-m = ta.Marubozu()
+
+o = np.array([100.0])
+h = np.array([110.05])
+l = np.array([99.95])
+c = np.array([110.0])
+
+m = ta.Marubozu(0.05)
+print(m.batch(o, h, l, c))
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const m = new ta.Marubozu();
+const wickra = require('wickra');
+const m = new wickra.Marubozu(0.05);
+console.log(m.batch([100], [110.05], [99.95], [110]));
+```
+
+### Streaming
+
+```rust
+use wickra::{Candle, Indicator, Marubozu};
+
+let mut m = Marubozu::default();
+for bar in candle_stream {
+    if m.update(bar) == Some(1.0) { /* bullish continuation */ }
+    if m.update(bar) == Some(-1.0) { /* bearish continuation */ }
+}
 ```
 
 ## Interpretation
 
-Marubozu = "shaved head" in Japanese — a bar with no upper wick
-shows sellers had no chance to push price down; no lower wick
-shows the opposite. Read directionally:
-
-- **Bullish Marubozu.** Strong continuation in an uptrend; possible
-  initiation off a base.
-- **Bearish Marubozu.** Strong continuation in a downtrend; possible
-  break-down.
+- **Strong momentum.** No shadow = no opposing pressure. A
+  Marubozu in the direction of the prevailing trend confirms
+  strong trend continuation.
+- **At range extremes.** A Marubozu *against* a range is often
+  the first bar of a range breakout. A Marubozu in the trend's
+  direction near a swing high may also signal exhaustion (after
+  a long run).
+- **Pair with volume.** A Marubozu on high volume is significantly
+  more meaningful than one on low volume.
 
 ## Common pitfalls
 
-- **Treating Marubozu as a reversal.** It's a *continuation* signal —
-  taking it as a reversal entry is the textbook mistake.
-- **Confusing with a long-range trend bar.** A long green bar with
-  small wicks is not a Marubozu unless body/range ≥ 95%. Looser
-  thresholds turn Marubozu into "almost any strong bar" and dilute
-  the signal.
+- **Tolerance too tight.** With `shadow_tolerance = 0.0`, almost
+  no real bar qualifies. Default `0.05` is the practical floor.
+- **Treating every Marubozu as continuation.** Late-stage
+  Marubozu (after extended trend) often marks exhaustion, not
+  continuation. Pair with trend duration / divergence indicators.
 
 ## References
 
-Steve Nison, *Japanese Candlestick Charting Techniques* (1991).
+- Steve Nison, *Japanese Candlestick Charting Techniques* (1991)
+  — Marubozu among the basic candle definitions.
 
 ## See also
 
-- [Indicator-Doji](Indicator-Doji) — opposite shape (no body).
-- [Indicator-ThreeSoldiersOrCrows](Indicator-ThreeSoldiersOrCrows)
-  — three Marubozu-like bars in a row.
+- [ThreeSoldiersOrCrows](Indicator-ThreeSoldiersOrCrows) —
+  multi-bar continuation pattern.
+- [Engulfing](Indicator-Engulfing) — full-body engulfing
+  reversal.
+- [SpinningTop](Indicator-SpinningTop) — Marubozu's opposite
+  (long shadows, small body).
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

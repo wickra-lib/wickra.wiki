@@ -1,46 +1,59 @@
 # Hanging Man
 
-> Single-bar bearish reversal pattern: small body near the top with
-> a long lower wick. Same physical shape as a Hammer, but
-> semantically bearish when it appears at the *top* of an uptrend.
-> Wickra's `HangingMan` is the bearish-context detector.
+> Single-bar bearish reversal candidate. Same geometry as a
+> [Hammer](Indicator-Hammer) — small body near the top, long lower
+> shadow ≥ 2× body, short upper shadow — but read **bearishly**
+> because it appears at the top of an uptrend. Same shape, opposite
+> context, opposite interpretation.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Candlestick Patterns                                             |
-| Input type          | `Candle`                                                         |
-| Output type         | `f64` — `-1.0` if pattern detected, `0.0` otherwise              |
-| Output range        | `{-1, 0}`                                                        |
-| Default parameters  | none                                                             |
-| Warmup period       | `1`                                                              |
-| Interpretation      | Top-rejection pattern; bearish in an uptrend context             |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Candlestick Patterns                                                 |
+| Input type          | `Candle`                                                             |
+| Output type         | `f64` — `-1.0` if Hanging Man, `0.0` otherwise                       |
+| Output range        | `{-1.0, 0.0}`                                                        |
+| Default parameters  | none — `HangingMan::new()`                                           |
+| Warmup period       | `1`                                                                  |
+| Interpretation      | Bearish reversal candidate (in uptrend context)                       |
 
 ## Formula
 
-Identical shape predicate as [Indicator-Hammer](Indicator-Hammer)
-(small body at top, long lower wick), but with output sign flipped to
--1.0 to reflect the bearish reading. See
+```
+body         = |close - open|
+upper_shadow = high - max(open, close)
+lower_shadow = min(open, close) - low
+
+hanging = (lower_shadow >= 2 · body)
+       AND (upper_shadow <= body)
+       AND (body > 0)
+```
+
+Output is `-1.0` when the shape matches, `0.0` otherwise. See
 `crates/wickra-core/src/indicators/hanging_man.rs`.
 
 ## Parameters
 
-None.
+None — `HangingMan::new()` takes no arguments.
 
 ## Inputs / Outputs
 
-`Indicator<Input = Candle, Output = f64>`.
+`Indicator<Input = Candle, Output = f64>`. Python / Node: same
+shape as [Hammer](Indicator-Hammer).
 
 ## Warmup
 
-`warmup_period() == 1`.
+`warmup_period() == 1`. Stateless.
 
 ## Edge cases
 
-- **Same as Hammer.** Wickra emits separate Hammer / HangingMan
-  detectors so the caller doesn't have to context-dispatch.
-- **Reset.** No state.
+- **Same shape as Hammer.** The indicator emits `-1.0` (bearish
+  reading); pair with an uptrend filter externally.
+- **No trend filter.** Shape only — *strongly* recommended to
+  combine with trend detection because the same shape interpreted
+  as Hammer is bullish.
+- **Reset.** Stateless.
 
 ## Examples
 
@@ -48,50 +61,82 @@ None.
 
 ```rust
 use wickra::{Candle, HangingMan, Indicator};
-let mut hm = HangingMan::new();
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let c = Candle::new(100.0, 101.0, 95.0, 100.5, 1.0, 0)?;
+    let mut hm = HangingMan::new();
+    println!("{:?}", hm.update(c));  // -1.0
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
+
+o = np.array([100.0])
+h = np.array([101.0])
+l = np.array([ 95.0])
+c = np.array([100.5])
+
 hm = ta.HangingMan()
+print(hm.batch(o, h, l, c))
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const hm = new ta.HangingMan();
+const wickra = require('wickra');
+const hm = new wickra.HangingMan();
+console.log(hm.batch([100], [101], [95], [100.5]));
+```
+
+### Streaming with uptrend filter
+
+```rust
+use wickra::{Candle, HangingMan, Indicator, Sma};
+
+let mut hm = HangingMan::new();
+let mut sma = Sma::new(50).unwrap();
+for bar in candle_stream {
+    let trend = sma.update(bar.close);
+    if hm.update(bar) == Some(-1.0) {
+        if matches!(trend, Some(s) if bar.close > s) {
+            // bearish reversal candidate in confirmed uptrend
+        }
+    }
+}
 ```
 
 ## Interpretation
 
-Hanging Man in an **uptrend** = topping signal:
-
-- The long lower wick shows sellers tried to push price down during
-  the bar — an unusual event in a strong uptrend.
-- A close below the Hanging Man's body on the next bar is the
-  textbook confirmation.
+- **Bearish reversal.** Most powerful at the top of an uptrend or
+  at established resistance.
+- **Confirmation required.** Many traders require the next bar
+  to close below the Hanging Man's body before acting.
+- **Same shape, opposite signal.** This indicator simply emits
+  the bearish reading of the Hammer shape; it cannot distinguish
+  which context applies — you must.
 
 ## Common pitfalls
 
-- **Treating Hanging Man and Hammer as the same indicator.** The
-  shape is identical; the context (uptrend vs downtrend) flips the
-  meaning. Wickra exposes both as separate indicators so strategy
-  code can pick based on its own trend filter.
-- **Trading without confirmation.** Hanging Man's solo edge is
-  weak; almost all literature recommends a confirming next-bar
-  close.
+- **Acting on shape without trend context.** A Hanging Man in a
+  downtrend is just noise. Always pair with a trend / extreme
+  filter.
+- **Confusing with Hammer.** Identical shape. Wickra emits both
+  indicators on the same bar (Hammer reads `+1.0`, Hanging Man
+  reads `-1.0`) — your strategy picks which one applies based on
+  trend context.
 
 ## References
 
-Steve Nison, *Japanese Candlestick Charting Techniques* (1991).
+- Steve Nison, *Japanese Candlestick Charting Techniques* (1991).
 
 ## See also
 
-- [Indicator-Hammer](Indicator-Hammer) — same shape, bullish
-  context.
-- [Indicator-ShootingStar](Indicator-ShootingStar) — long
-  *upper*-wick bearish reversal at the top.
+- [Hammer](Indicator-Hammer) — same shape, bullish reading.
+- [ShootingStar](Indicator-ShootingStar) — bearish, with long
+  upper shadow.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.

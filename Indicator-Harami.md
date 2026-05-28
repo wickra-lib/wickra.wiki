@@ -1,32 +1,40 @@
 # Harami
 
-> Two-bar inside-bar reversal: the current bar's body is small and
-> contained entirely within the previous bar's body, with opposite
-> direction. Pregnant-pause signal — Japanese "harami" means
-> "pregnant".
+> Two-bar reversal pattern. The current candle's body sits entirely
+> inside the previous candle's body and points in the opposite
+> direction. Japanese name means "pregnant" — the larger prior bar
+> is the mother containing the smaller current bar.
 
 ## Quick reference
 
-| Item                | Value                                                            |
-|---------------------|------------------------------------------------------------------|
-| Family              | Candlestick Patterns                                             |
-| Input type          | `Candle`                                                         |
-| Output type         | `f64` — `+1.0` bullish harami, `-1.0` bearish, `0.0` none        |
-| Output range        | `{-1, 0, +1}`                                                    |
-| Default parameters  | none                                                             |
-| Warmup period       | `2`                                                              |
-| Interpretation      | Inside-bar momentum pause — possible turn                        |
+| Item                | Value                                                                |
+|---------------------|----------------------------------------------------------------------|
+| Family              | Candlestick Patterns                                                 |
+| Input type          | `Candle`                                                             |
+| Output type         | `f64` — `+1.0` bullish, `-1.0` bearish, `0.0` otherwise              |
+| Output range        | `{-1.0, 0.0, +1.0}`                                                  |
+| Default parameters  | none — `Harami::new()`                                               |
+| Warmup period       | `2`                                                                  |
+| Interpretation      | Two-bar reversal with weaker conviction than Engulfing               |
 
 ## Formula
 
 ```
-bullish_harami = (close_{t-1} < open_{t-1})                  -- prev was a red bar
-              AND b1.encloses(b2)                            -- this bar's body is inside
-              AND (close_t > open_t)                         -- this bar is green
-bearish_harami = mirror
+prev_body = |prev.close - prev.open|
+curr_body = |curr.close - curr.open|
+
+bullish (+1.0): prev red AND curr green
+              AND curr.open  >= prev.close
+              AND curr.close <= prev.open
+              AND curr_body  < prev_body
+
+bearish (-1.0): prev green AND curr red
+              AND curr.open  <= prev.close
+              AND curr.close >= prev.open
+              AND curr_body  < prev_body
 ```
 
-Body-encloses-body check; wicks are ignored. See
+Output is `0.0` for the first bar. See
 `crates/wickra-core/src/indicators/harami.rs`.
 
 ## Parameters
@@ -35,20 +43,20 @@ None.
 
 ## Inputs / Outputs
 
-`Indicator<Input = Candle, Output = f64>`.
+`Indicator<Input = Candle, Output = f64>`. Same shape as other
+multi-bar candlestick patterns.
 
 ## Warmup
 
-`warmup_period() == 2`.
+`warmup_period() == 2`. First bar returns `0.0`.
 
 ## Edge cases
 
-- **Doji as the inside bar.** Wickra requires close ≠ open on the
-  inside bar (otherwise the bar's direction is undefined). A doji
-  inside-bar is a "Harami Cross" — separate pattern not in this MVP.
-- **Equal-body sizes.** The inside bar's body must strictly contain
-  inside the previous bar's — touching boundaries do not count.
-- **Reset.** Clears the previous-bar cache.
+- **Inverted to Engulfing.** Harami is the *opposite* of Engulfing:
+  current body strictly *smaller* and inside prior body. Both
+  patterns are reversal patterns but Harami signals indecision
+  rather than full sentiment flip.
+- **Reset.** Clears previous-bar cache.
 
 ## Examples
 
@@ -56,51 +64,78 @@ None.
 
 ```rust
 use wickra::{Candle, Harami, Indicator};
-let mut h = Harami::new();
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let prev = Candle::new(102.0, 103.0, 98.0, 99.0, 1.0, 0)?;  // long red
+    let curr = Candle::new(99.5, 100.5, 99.0, 100.0, 1.0, 1)?;  // small green inside
+    let mut h = Harami::new();
+    h.update(prev);
+    println!("{:?}", h.update(curr));  // +1.0
+    Ok(())
+}
 ```
 
 ### Python
 
 ```python
+import numpy as np
 import wickra as ta
-h = ta.Harami()
+
+o = np.array([102.0, 99.5])
+h = np.array([103.0, 100.5])
+l = np.array([ 98.0, 99.0])
+c = np.array([ 99.0, 100.0])
+
+ha = ta.Harami()
+print(ha.batch(o, h, l, c))
 ```
 
 ### Node
 
 ```javascript
-const ta = require('wickra');
-const h = new ta.Harami();
+const wickra = require('wickra');
+const h = new wickra.Harami();
+console.log(h.batch([102, 99.5], [103, 100.5], [98, 99], [99, 100]));
+```
+
+### Streaming
+
+```rust
+use wickra::{Candle, Harami, Indicator};
+
+let mut h = Harami::new();
+for bar in candle_stream {
+    if h.update(bar) == Some(1.0) { /* bullish Harami */ }
+}
 ```
 
 ## Interpretation
 
-Harami is the **opposite** of Engulfing:
-
-- **Bullish harami in a downtrend.** Strong red bar followed by a
-  small green inside bar — momentum has stalled, possible turn.
-- **Bearish harami in an uptrend.** Mirror.
-
-Weaker signal than Engulfing in isolation — usually wait for a
-next-bar confirming close in the harami's direction.
+- **Indecision after move.** Harami signals that the prior bar's
+  momentum has paused — the smaller inside bar shows neither
+  side could push further.
+- **Weaker than Engulfing.** Harami is a *soft* reversal: signals
+  pause, not necessarily reversal. Often used as a "tighten
+  stops" signal in trend-following systems rather than as a
+  reversal trigger.
+- **Pair with confirmation.** [ThreeInside](Indicator-ThreeInside)
+  is the confirmed three-bar variant — adds a third bar that
+  closes beyond the prior body.
 
 ## Common pitfalls
 
-- **Confusing Harami with Engulfing.** Harami = small bar inside
-  large prev bar; Engulfing = large bar swallows small prev bar.
-  Shape and meaning are inverse.
-- **Trading Harami without confirmation.** Hit rate is meaningfully
-  lower than Engulfing in published backtests; treat as a
-  "potential turn", not a fresh entry.
+- **Treating Harami as a strong signal.** Statistical edge is
+  weaker than Engulfing's; many Haramis are continuation pauses.
+- **Without trend context.** Same caveat as all candlestick
+  patterns — context determines value.
 
 ## References
 
-Steve Nison, *Japanese Candlestick Charting Techniques* (1991),
-Chapter 6.
+- Steve Nison, *Japanese Candlestick Charting Techniques* (1991).
 
 ## See also
 
-- [Indicator-Engulfing](Indicator-Engulfing) — opposite shape.
-- [Indicator-ThreeInside](Indicator-ThreeInside) — Harami + a
-  third-bar confirmation candle.
+- [Engulfing](Indicator-Engulfing) — opposite (large body
+  engulfing small).
+- [ThreeInside](Indicator-ThreeInside) — confirmed Harami.
 - [Indicators-Overview](Indicators-Overview) — full taxonomy.
