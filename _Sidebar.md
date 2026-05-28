@@ -244,3 +244,23 @@
 - [SineWave](Indicator-SineWave)
 - [SuperSmoother](Indicator-SuperSmoother)
 
+### Risk / Performance
+
+- [Alpha](Indicator-Alpha)
+- [AverageDrawdown](Indicator-AverageDrawdown)
+- [CalmarRatio](Indicator-CalmarRatio)
+- [ConditionalValueAtRisk](Indicator-ConditionalValueAtRisk)
+- [DrawdownDuration](Indicator-DrawdownDuration)
+- [GainLossRatio](Indicator-GainLossRatio)
+- [InformationRatio](Indicator-InformationRatio)
+- [KellyCriterion](Indicator-KellyCriterion)
+- [MaxDrawdown](Indicator-MaxDrawdown)
+- [OmegaRatio](Indicator-OmegaRatio)
+- [PainIndex](Indicator-PainIndex)
+- [ProfitFactor](Indicator-ProfitFactor)
+- [RecoveryFactor](Indicator-RecoveryFactor)
+- [SharpeRatio](Indicator-SharpeRatio)
+- [SortinoRatio](Indicator-SortinoRatio)
+- [TreynorRatio](Indicator-TreynorRatio)
+- [ValueAtRisk](Indicator-ValueAtRisk)
+
