@@ -225,3 +225,22 @@
 - [ThreeSoldiersOrCrows](Indicator-ThreeSoldiersOrCrows)
 - [Tweezer](Indicator-Tweezer)
 
+### Ehlers / Cycle (DSP)
+
+- [AdaptiveCycle](Indicator-AdaptiveCycle)
+- [CenterOfGravity](Indicator-CenterOfGravity)
+- [CyberneticCycle](Indicator-CyberneticCycle)
+- [Decycler](Indicator-Decycler)
+- [DecyclerOscillator](Indicator-DecyclerOscillator)
+- [EhlersStochastic](Indicator-EhlersStochastic)
+- [EmpiricalModeDecomposition](Indicator-EmpiricalModeDecomposition)
+- [Fama](Indicator-Fama)
+- [FisherTransform](Indicator-FisherTransform)
+- [HilbertDominantCycle](Indicator-HilbertDominantCycle)
+- [InstantaneousTrendline](Indicator-InstantaneousTrendline)
+- [InverseFisherTransform](Indicator-InverseFisherTransform)
+- [Mama](Indicator-Mama)
+- [RoofingFilter](Indicator-RoofingFilter)
+- [SineWave](Indicator-SineWave)
+- [SuperSmoother](Indicator-SuperSmoother)
+
