@@ -1,9 +1,9 @@
 # Indicators Overview
 
-Wickra ships **105 indicators** organised into **nine families**. Each family
-collects indicators that answer the same kind of question and groups at least
-five of them, so the taxonomy here maps one-to-one onto the
-`docs/wiki/indicators/<family>/` directory layout.
+Wickra ships **214 indicators** organised into **sixteen families**. Each
+family collects indicators that answer the same kind of question, so the
+taxonomy here maps one-to-one onto the
+`crates/wickra-core/src/indicators/` source layout.
 
 Every indicator is an O(1) state machine that consumes one input at a time
 and produces either `Option<f64>` (Rust), `float | None` (Python), or
@@ -18,19 +18,26 @@ quotes `warmup_period()` as the indicator reports it — the **exact**
 first-emission index: the first non-`None` output lands on input
 `warmup_period()` (0-indexed `warmup_period() - 1`).
 
-The nine families:
+The sixteen families:
 
 | # | Family | Count | What it answers |
 |---|--------|-------|-----------------|
 | 1 | [Moving Averages](#moving-averages) | 19 | Where is the smoothed trend line? |
 | 2 | [Momentum Oscillators](#momentum-oscillators) | 20 | How fast is price changing; is it overbought? |
 | 3 | [Trend & Directional](#trend--directional) | 13 | Is there a trend, and which way? |
-| 4 | [Price Oscillators](#price-oscillators) | 5 | Difference-of-averages momentum around zero. |
-| 5 | [Volatility & Bands](#volatility--bands) | 17 | How wide is the range; where are the envelopes? |
+| 4 | [Price Oscillators](#price-oscillators) | 11 | Difference-of-averages momentum around zero. |
+| 5 | [Volatility & Bands](#volatility--bands) | 18 | How wide is the range; where are the envelopes? |
 | 6 | [Bands & Channels](#bands--channels) | 11 | Price-envelope overlays beyond the volatility staples. |
-| 7 | [Trailing Stops](#trailing-stops) | 5 | Where is the stop-loss for this trend? |
-| 8 | [Volume](#volume) | 8 | Is volume confirming the move? |
-| 9 | [Price Statistics](#price-statistics) | 7 | Per-bar price transforms and rolling regressions. |
+| 7 | [Trailing Stops](#trailing-stops) | 12 | Where is the stop-loss for this trend? |
+| 8 | [Volume](#volume) | 19 | Is volume confirming the move? |
+| 9 | [Price Statistics](#price-statistics) | 19 | Per-bar price transforms and rolling regressions / statistics. |
+| 10 | [Ehlers / Cycle (DSP)](#ehlers--cycle-dsp) | 16 | Cycle-extracting DSP filters and phase-aware tools. |
+| 11 | [Pivots & S/R](#pivots--sr) | 7 | Session-anchored pivot levels and swing detectors. |
+| 12 | [DeMark](#demark) | 12 | Tom DeMark's exhaustion / setup / countdown family. |
+| 13 | [Ichimoku & Charts](#ichimoku--charts) | 2 | Japanese cloud chart and smoothed candles. |
+| 14 | [Candlestick Patterns](#candlestick-patterns) | 15 | Classical 1- / 2- / 3-bar candle patterns. |
+| 15 | [Market Profile](#market-profile) | 3 | Session value-area / opening-range / IB levels. |
+| 16 | [Risk / Performance](#risk--performance) | 17 | Risk-adjusted return, drawdown, and tail-risk metrics. |
 
 ## Moving Averages
 
@@ -83,8 +90,8 @@ Measure the *rate* of price change. Several are bounded by construction
 | `Pgo`        | `(close − SMA(close, period)) / EMA(TR, period)`. | `Candle` | `f64` | unbounded | `period = 14` (Python) | `period` | [Indicator-Pgo](Indicator-Pgo) |
 | `Kst`        | Pring's `1·RCMA_1 + 2·RCMA_2 + 3·RCMA_3 + 4·RCMA_4`, plus SMA signal. | `f64` | `(kst, signal)` | unbounded | 9 periods, see deep-dive | longest `roc_i + sma_i` + `signal − 1` | [Indicator-Kst](Indicator-Kst) |
 | `Smi`        | Blau's doubly-EMA-smoothed close-vs-range displacement. | `Candle` | `f64` | `[−100, 100]` | `(period=5, d=3, d2=3)` | `period + d + d2 − 2` | [Indicator-Smi](Indicator-Smi) |
-| `LaguerreRsi` | Ehlers' 4-stage Laguerre filter with RSI up/down accumulator. | `f64` | `f64` | `[0, 100]` (clamped) | `gamma = 0.5` | `1` | [Indicator-LaguerreRSI](Indicator-LaguerreRSI) |
-| `ConnorsRsi` | Average of `RSI(close)`, `RSI(streak)`, percentile-rank of returns. | `f64` | `f64` | `[0, 100]` | `(3, 2, 100)` | `max(period_rsi+1, period_streak+2, period_rank+1)` | [Indicator-ConnorsRSI](Indicator-ConnorsRSI) |
+| `LaguerreRsi` | Ehlers' 4-stage Laguerre filter with RSI up/down accumulator. | `f64` | `f64` | `[0, 100]` (clamped) | `gamma = 0.5` | `1` | [Indicator-LaguerreRsi](Indicator-LaguerreRsi) |
+| `ConnorsRsi` | Average of `RSI(close)`, `RSI(streak)`, percentile-rank of returns. | `f64` | `f64` | `[0, 100]` | `(3, 2, 100)` | `max(period_rsi+1, period_streak+2, period_rank+1)` | [Indicator-ConnorsRsi](Indicator-ConnorsRsi) |
 | `Inertia`    | `LinearRegression(RVI(rvi_period), linreg_period)`. | `Candle` | `f64` | unbounded | `(rvi=14, linreg=20)` | `rvi_period + linreg_period − 1` | [Indicator-Inertia](Indicator-Inertia) |
 
 ## Trend & Directional
@@ -119,6 +126,12 @@ Difference-of-averages and intrabar oscillators that swing around a zero line.
 | `Coppock` | Coppock Curve; `WMA(ROC(long) + ROC(short), wma_period)`. | `f64` | `f64` | unbounded around zero | `(roc_long=14, roc_short=11, wma_period=10)` (Python) | `max(roc_long, roc_short) + wma_period` | [Indicator-Coppock](Indicator-Coppock) |
 | `AcceleratorOscillator` | `AO − SMA(AO, signal)`; the acceleration of momentum. | `Candle` | `f64` | unbounded around zero | `(ao_fast=5, ao_slow=34, signal_period=5)` (Python) | `ao_slow + signal_period − 1` | [Indicator-AcceleratorOscillator](Indicator-AcceleratorOscillator) |
 | `BalanceOfPower` | `(close − open) / (high − low)`; intrabar buyer/seller control. | `Candle` | `f64` | `[−1, +1]` | (no parameters) | `1` | [Indicator-BalanceOfPower](Indicator-BalanceOfPower) |
+| `Apo`     | Absolute Price Oscillator; raw `EMA_fast − EMA_slow`. | `f64` | `f64` | unbounded around zero | `(fast=12, slow=26)` (Python) | `slow` | [Indicator-Apo](Indicator-Apo) |
+| `AwesomeOscillatorHistogram` | `AO − AO_{t-1}`; differenced Awesome Oscillator. | `Candle` | `f64` | unbounded around zero | `(fast=5, slow=34)` (Python) | `slow + 1` | [Indicator-AwesomeOscillatorHistogram](Indicator-AwesomeOscillatorHistogram) |
+| `Cfo`     | Chande Forecast Oscillator; `100·(close − linreg_endpoint)/close`. | `f64` | `f64` | unbounded around zero (percent) | `period = 14` (Python) | `period` | [Indicator-Cfo](Indicator-Cfo) |
+| `ZeroLagMacd` | MACD with ZLEMA in place of EMA; faster, slightly noisier. | `f64` | `(macd, signal, histogram)` | unbounded around zero | `(fast=12, slow=26, signal=9)` | `~50` | [Indicator-ZeroLagMacd](Indicator-ZeroLagMacd) |
+| `ElderImpulse` | Alexander Elder's `(EMA-slope, MACD-hist-slope)` regime classifier. | `f64` | `f64` (-1, 0, +1) | `{-1, 0, +1}` | `(ema_period=13, macd...)` (Python) | `slow + signal − 1` | [Indicator-ElderImpulse](Indicator-ElderImpulse) |
+| `Stc`     | Schaff Trend Cycle; double-stochastic of MACD. | `f64` | `f64` | `[0, 100]` | `(fast=23, slow=50, cycle=10)` (Python) | `~slow + cycle` | [Indicator-Stc](Indicator-Stc) |
 
 ## Volatility & Bands
 
@@ -139,6 +152,7 @@ around price.
 | `PercentB` | `(price − lower) / (upper − lower)`; price position in the bands. | `f64` | `f64` | unbounded (`0`–`1` inside) | `(period=20, multiplier=2.0)` (Python) | `period` | [Indicator-PercentB](Indicator-PercentB) |
 | `TrueRange` | `max(H−L, |H−prevC|, |L−prevC|)`; raw single-bar volatility. | `Candle` | `f64` | `[0, ∞)` (price scale) | (no parameters) | `1` | [Indicator-TrueRange](Indicator-TrueRange) |
 | `ChaikinVolatility` | Rate of change of an EMA-smoothed high-low spread. | `Candle` | `f64` | unbounded around zero (percent) | `(ema_period=10, roc_period=10)` (Python) | `ema_period + roc_period` | [Indicator-ChaikinVolatility](Indicator-ChaikinVolatility) |
+| `DetrendedStdDev` | Standard deviation of OLS residuals — noise around the trend. | `f64` | `f64` | `[0, ∞)` (price scale) | `period` | `period` | [Indicator-DetrendedStdDev](Indicator-DetrendedStdDev) |
 | `RVIVolatility` | RSI-shaped volatility *direction* gauge built on rolling stddev. | `f64` | `f64` | `[0, 100]` | `period = 10` (Python) | `2·period − 1` | [Indicator-RviVolatility](Indicator-RviVolatility) |
 | `ParkinsonVolatility` | High-low realised vol; ~5× more efficient than C2C stddev. | `Candle` | `f64` | `[0, ∞)` (annualised percent) | `(period=20, trading_periods=252)` (Python) | `period` | [Indicator-ParkinsonVolatility](Indicator-ParkinsonVolatility) |
 | `GarmanKlassVolatility` | OHLC realised vol; ~7.4× efficient, biased under drift. | `Candle` | `f64` | `[0, ∞)` (annualised percent) | `(period=20, trading_periods=252)` (Python) | `period` | [Indicator-GarmanKlassVolatility](Indicator-GarmanKlassVolatility) |
@@ -178,6 +192,13 @@ when price closes through them.
 | `ChandelierExit` | `highest_high − k·ATR` (long) and `lowest_low + k·ATR` (short). | `Candle` | `(long_stop, short_stop)` | unbounded (price scale) | `(period=22, multiplier=3.0)` (Python) | `period` | [Indicator-ChandelierExit](Indicator-ChandelierExit) |
 | `ChandeKrollStop` | Two-stage ATR stop: extreme-based, then smoothed. | `Candle` | `(stop_long, stop_short)` | unbounded (price scale) | `(atr_period=10, atr_multiplier=1.0, stop_period=9)` (Python) | `atr_period + stop_period − 1` | [Indicator-ChandeKrollStop](Indicator-ChandeKrollStop) |
 | `AtrTrailingStop` | A single line trailing the close by `k·ATR`, ratcheting. | `Candle` | `f64` | unbounded (price scale) | `(atr_period=14, multiplier=3.0)` (Python) | `atr_period` | [Indicator-AtrTrailingStop](Indicator-AtrTrailingStop) |
+| `HiLoActivator` | SMA(high) / SMA(low) state-machine trail (Crabel-style). | `Candle` | `f64` | unbounded (price scale) | `period = 3` (Python) | `period + 1` | [Indicator-HiLoActivator](Indicator-HiLoActivator) |
+| `VoltyStop` | Kase's extreme-close-anchored ATR trail (no give-back on pullbacks). | `Candle` | `f64` | unbounded (price scale) | `(atr_period=14, multiplier=2.0)` | `atr_period + 1` | [Indicator-VoltyStop](Indicator-VoltyStop) |
+| `YoyoExit` | Long-only ATR trail with passive re-entry trigger above the trail. | `Candle` | `f64` | unbounded (price scale) | `(atr_period=14, multiplier=2.0)` | `atr_period + 1` | [Indicator-YoyoExit](Indicator-YoyoExit) |
+| `DonchianStop` | Turtle exit channel: lowest low / highest high over `period`. | `Candle` | `(stop_long, stop_short)` | unbounded (price scale) | `period = 10` | `period` | [Indicator-DonchianStop](Indicator-DonchianStop) |
+| `PercentageTrailingStop` | Fixed-percentage flip-on-close-through trail. | `f64` | `f64` | unbounded (price scale) | `percent = 5.0` | `1` | [Indicator-PercentageTrailingStop](Indicator-PercentageTrailingStop) |
+| `StepTrailingStop` | Grid-snapped trail; ratchets in discrete `step_size` increments. | `f64` | `f64` | unbounded (price scale, snapped) | `step_size = 1.0` | `1` | [Indicator-StepTrailingStop](Indicator-StepTrailingStop) |
+| `RenkoTrailingStop` | Renko-brick-anchored trail; anchor moves only after full-brick advance. | `f64` | `f64` | unbounded (price scale) | `block_size = 1.0` | `1` | [Indicator-RenkoTrailingStop](Indicator-RenkoTrailingStop) |
 
 ## Volume
 
@@ -193,6 +214,17 @@ Price moves weighted or confirmed by traded volume. All take `Candle` input.
 | `ChaikinOscillator` | `EMA(ADL, fast) − EMA(ADL, slow)`; the MACD of the ADL. | `Candle` | `f64` | unbounded around zero | `(fast=3, slow=10)` (Python) | `slow` | [Indicator-ChaikinOscillator](Indicator-ChaikinOscillator) |
 | `ForceIndex` | `EMA((close − prev_close) · volume, period)`. | `Candle` | `f64` | unbounded around zero | `period = 13` (Python) | `period + 1` | [Indicator-ForceIndex](Indicator-ForceIndex) |
 | `EaseOfMovement` | `SMA` of distance travelled per unit of volume. | `Candle` | `f64` | unbounded around zero | `(period=14, divisor=1e8)` (Python) | `period + 1` | [Indicator-EaseOfMovement](Indicator-EaseOfMovement) |
+| `RollingVwap` | VWAP over a finite rolling window (vs the cumulative `Vwap`). | `Candle` | `f64` | unbounded (price scale) | `period` | `period` | [Indicator-RollingVwap](Indicator-RollingVwap) |
+| `AnchoredVwap` | Cumulative VWAP from a user-set anchor bar (event-anchored fair price). | `Candle` | `f64` | unbounded (price scale) | (set anchor via `set_anchor()`) | `1` post-anchor | [Indicator-AnchoredVwap](Indicator-AnchoredVwap) |
+| `AdOscillator` | Williams' Accumulation/Distribution — volume-less cumulative price flow. | `Candle` | `f64` | unbounded | (no parameters) | `2` | [Indicator-AdOscillator](Indicator-AdOscillator) |
+| `Kvo` | Klinger Volume Oscillator — long/short EMAs of trend-aware volume force. | `Candle` | `(kvo, signal)` | unbounded around zero | `(34, 55, 13)` | `slow + signal − 1` | [Indicator-Kvo](Indicator-Kvo) |
+| `VolumeOscillator` | `100·(SMA(vol,fast) − SMA(vol,slow))/SMA(vol,slow)`. | `Candle` | `f64` | unbounded above `−100` | `(fast=14, slow=28)` | `slow` | [Indicator-VolumeOscillator](Indicator-VolumeOscillator) |
+| `Vzo` | Volume Zone Oscillator — `100·EMA(signed vol)/EMA(\|vol\|)`. | `Candle` | `f64` | `[−100, +100]` | `period = 14` | `period + 1` | [Indicator-Vzo](Indicator-Vzo) |
+| `Tsv` | Time Segmented Volume — rolling sum of `(close-change · volume)`. | `Candle` | `f64` | unbounded around zero | `period = 18` | `period + 1` | [Indicator-Tsv](Indicator-Tsv) |
+| `Nvi` | Negative Volume Index — cumulative; updates only on volume contraction. | `Candle` | `f64` | unbounded (anchored at 1000) | (no parameters) | `2` | [Indicator-Nvi](Indicator-Nvi) |
+| `Pvi` | Positive Volume Index — mirror of NVI; updates only on volume expansion. | `Candle` | `f64` | unbounded (anchored at 1000) | (no parameters) | `2` | [Indicator-Pvi](Indicator-Pvi) |
+| `DemandIndex` | Sibbet's EMA-smoothed buying-vs-selling pressure ratio. | `Candle` | `f64` | unbounded (typically `[-100, +100]`) | `period = 20` | `period + 1` | [Indicator-DemandIndex](Indicator-DemandIndex) |
+| `MarketFacilitationIndex` | Williams' `(high − low) / volume` per-bar facilitation. | `Candle` | `f64` | `[0, ∞)` | (no parameters) | `1` | [Indicator-MarketFacilitationIndex](Indicator-MarketFacilitationIndex) |
 
 ## Price Statistics
 
@@ -207,6 +239,149 @@ Per-bar price transforms and rolling least-squares regressions.
 | `LinRegSlope`   | Slope of the rolling least-squares line. | `f64` | `f64` | unbounded around zero | `period = 14` (Python) | `period` | [Indicator-LinRegSlope](Indicator-LinRegSlope) |
 | `ZScore`        | `(price − SMA(n)) / population_stddev(n)`. | `f64` | `f64` | unbounded around zero | `period = 20` (Python) | `period` | [Indicator-ZScore](Indicator-ZScore) |
 | `LinRegAngle`   | The rolling regression slope as a degree angle. | `f64` | `f64` | `(−90°, +90°)` | `period = 14` (Python) | `period` | [Indicator-LinRegAngle](Indicator-LinRegAngle) |
+| `Variance`      | Rolling population variance (second central moment). | `f64` | `f64` | `[0, ∞)` | `period` | `period` | [Indicator-Variance](Indicator-Variance) |
+| `CoefficientOfVariation` | `StdDev / Mean` — dimensionless dispersion. | `f64` | `f64` | `[0, ∞)` | `period` | `period` | [Indicator-CoefficientOfVariation](Indicator-CoefficientOfVariation) |
+| `Skewness`      | Rolling Pearson skewness (third standardised moment). | `f64` | `f64` | unbounded | `period` | `period` | [Indicator-Skewness](Indicator-Skewness) |
+| `Kurtosis`      | Rolling excess kurtosis (fourth standardised moment − 3). | `f64` | `f64` | `[-2, ∞)` | `period` | `period` | [Indicator-Kurtosis](Indicator-Kurtosis) |
+| `StandardError` | Standard error of the rolling OLS line; trend-detrended volatility. | `f64` | `f64` | `[0, ∞)` | `period` | `period` | [Indicator-StandardError](Indicator-StandardError) |
+| `RSquared`      | R² of the rolling OLS fit; fraction of variance explained. | `f64` | `f64` | `[0, 1]` | `period` | `period` | [Indicator-RSquared](Indicator-RSquared) |
+| `MedianAbsoluteDeviation` | Robust dispersion: `median(\|x − median\|)`. | `f64` | `f64` | `[0, ∞)` | `period` | `period` | [Indicator-MedianAbsoluteDeviation](Indicator-MedianAbsoluteDeviation) |
+| `Autocorrelation` | Rolling lag-`k` Pearson autocorrelation. | `f64` | `f64` | `[-1, +1]` | `(period, lag)` | `period` | [Indicator-Autocorrelation](Indicator-Autocorrelation) |
+| `HurstExponent` | Rescaled-range (R/S) Hurst exponent estimate. | `f64` | `f64` | typically `(0, 1)` | `(period, chunks)` | `period` | [Indicator-HurstExponent](Indicator-HurstExponent) |
+| `PearsonCorrelation` | Rolling Pearson correlation of two synchronised series. | `(f64, f64)` | `f64` | `[-1, +1]` | `period` | `period` | [Indicator-PearsonCorrelation](Indicator-PearsonCorrelation) |
+| `Beta`          | Rolling OLS sensitivity of asset to benchmark. | `(f64, f64)` | `f64` | unbounded | `period` | `period` | [Indicator-Beta](Indicator-Beta) |
+| `SpearmanCorrelation` | Rolling rank correlation; monotone-relationship robust. | `(f64, f64)` | `f64` | `[-1, +1]` | `period` | `period` | [Indicator-SpearmanCorrelation](Indicator-SpearmanCorrelation) |
+
+## Ehlers / Cycle (DSP)
+
+John Ehlers' family of DSP cycle filters, phase-extraction tools, and
+adaptive smoothers. All take `f64` price input.
+
+| Indicator | One-liner | Input | Output | Range | Defaults | Warmup | Deep dive |
+|-----------|-----------|-------|--------|-------|----------|--------|-----------|
+| `Mama` | MESA Adaptive MA — adaptive alpha from Hilbert phase. | `f64` | `(mama, fama)` | unbounded (price scale) | `(0.5, 0.05)` | ~30 | [Indicator-Mama](Indicator-Mama) |
+| `Fama` | Scalar wrapper exposing only MAMA's slow follower line. | `f64` | `f64` | unbounded (price scale) | `(0.5, 0.05)` | ~30 | [Indicator-Fama](Indicator-Fama) |
+| `FisherTransform` | Min/max-normalises price + `0.5·ln((1+x)/(1-x))`. | `f64` | `f64` | unbounded; mostly `[-2, +2]` | `period` | `period` | [Indicator-FisherTransform](Indicator-FisherTransform) |
+| `InverseFisherTransform` | `tanh(scale · input)`; bounded squash. | `f64` | `f64` | `[-1, +1]` | `scale` | `1` | [Indicator-InverseFisherTransform](Indicator-InverseFisherTransform) |
+| `SuperSmoother` | Ehlers' 2-pole Butterworth lowpass filter. | `f64` | `f64` | unbounded (price scale) | `period` | `2` | [Indicator-SuperSmoother](Indicator-SuperSmoother) |
+| `HilbertDominantCycle` | Truncated-Hilbert phase-derived dominant cycle period. | `f64` | `f64` | `[6, 50]` | (no parameters) | ~50 | [Indicator-HilbertDominantCycle](Indicator-HilbertDominantCycle) |
+| `SineWave` | `sin(phase)` from Hilbert phase; pair with `lead()` for cross. | `f64` | `f64` | `[-1, +1]` | (no parameters) | ~50 | [Indicator-SineWave](Indicator-SineWave) |
+| `Decycler` | `price − HighPass(price)` — low-lag trend extractor. | `f64` | `f64` | unbounded (price scale) | `period` | `2` | [Indicator-Decycler](Indicator-Decycler) |
+| `DecyclerOscillator` | Difference of fast and slow `Decycler`s — MACD-shape. | `f64` | `f64` | unbounded around zero | `(fast, slow)` | `2` | [Indicator-DecyclerOscillator](Indicator-DecyclerOscillator) |
+| `RoofingFilter` | High-pass + SuperSmoother = cycle-band bandpass. | `f64` | `f64` | unbounded around zero | `(lp, hp)` (default `10, 48`) | `2` | [Indicator-RoofingFilter](Indicator-RoofingFilter) |
+| `CenterOfGravity` | Linear-weighted price barycenter, near-zero-lag. | `f64` | `f64` | unbounded around zero | `period` | `period` | [Indicator-CenterOfGravity](Indicator-CenterOfGravity) |
+| `CyberneticCycle` | 4-tap pre-smoother + 2nd-order high-pass cycle extractor. | `f64` | `f64` | unbounded around zero | `period` | `6` | [Indicator-CyberneticCycle](Indicator-CyberneticCycle) |
+| `AdaptiveCycle` | Half-period wrapper over `HilbertDominantCycle` for adaptive oscillators. | `f64` | `f64` | `[3, 25]` (integer) | (no parameters) | ~50 | [Indicator-AdaptiveCycle](Indicator-AdaptiveCycle) |
+| `EmpiricalModeDecomposition` | Bandpass + envelope EMD; regime classifier. | `f64` | `f64` | unbounded around zero | `(period, fraction)` | `period` | [Indicator-EmpiricalModeDecomposition](Indicator-EmpiricalModeDecomposition) |
+| `EhlersStochastic` | Stochastic on Roofing-Filter output (`[-1, +1]` scale). | `f64` | `f64` | `[-1, +1]` | `period` | `period + ~50` | [Indicator-EhlersStochastic](Indicator-EhlersStochastic) |
+| `InstantaneousTrendline` | Near-zero-lag tuned recurrence — fast trend line. | `f64` | `f64` | unbounded (price scale) | `period` | `period` | [Indicator-InstantaneousTrendline](Indicator-InstantaneousTrendline) |
+
+## Pivots & S/R
+
+Session-anchored pivot levels and swing detectors. Pivots take a single
+(typically session-aggregated) candle and emit fixed S/R levels for the next
+session; swing detectors run continuously and mark structural pivots.
+
+| Indicator | One-liner | Input | Output | Range | Defaults | Warmup | Deep dive |
+|-----------|-----------|-------|--------|-------|----------|--------|-----------|
+| `ClassicPivots` | Floor-trader pivots: `PP, R1-R3, S1-S3` from `(H+L+C)/3`. | `Candle` | 7 fields | unbounded (price scale) | (no parameters) | `1` | [Indicator-ClassicPivots](Indicator-ClassicPivots) |
+| `FibonacciPivots` | Pivot + Fib-ratio R/S levels (`0.382 / 0.618 / 1.000 · range`). | `Candle` | 7 fields | unbounded (price scale) | (no parameters) | `1` | [Indicator-FibonacciPivots](Indicator-FibonacciPivots) |
+| `Camarilla` | Stott's close-anchored 4-tier `±(1.1 · range / {12,6,4,2})`. | `Candle` | 9 fields | unbounded (price scale) | (no parameters) | `1` | [Indicator-Camarilla](Indicator-Camarilla) |
+| `WoodiePivots` | Close-weighted pivot `(H+L+2C)/4` with 2-tier R/S. | `Candle` | 5 fields | unbounded (price scale) | (no parameters) | `1` | [Indicator-WoodiePivots](Indicator-WoodiePivots) |
+| `DemarkPivots` | Open-conditional 1-tier pivot (different formula per bar direction). | `Candle` | `(pp, r1, s1)` | unbounded (price scale) | (no parameters) | `1` | [Indicator-DemarkPivots](Indicator-DemarkPivots) |
+| `WilliamsFractals` | Bill Williams' 5-bar swing-high / swing-low detector. | `Candle` | `(up, down: Option<f64>)` | unbounded (price scale) | (no parameters) | `5` | [Indicator-WilliamsFractals](Indicator-WilliamsFractals) |
+| `ZigZag` | Non-repainting percentage-threshold swing detector. | `Candle` | `(swing, direction)` | unbounded (price scale) | `threshold = 0.05` | `2` | [Indicator-ZigZag](Indicator-ZigZag) |
+
+## DeMark
+
+Tom DeMark's full setup / countdown / pivot family. All bar-direction-aware
+oscillators, exhaustion detectors, and protective-stop levels.
+
+| Indicator | One-liner | Input | Output | Range | Defaults | Warmup | Deep dive |
+|-----------|-----------|-------|--------|-------|----------|--------|-----------|
+| `TdSetup` | 9-bar momentum-exhaustion setup count (signed). | `Candle` | `f64` | `[-target, +target]` | `(lookback=4, target=9)` | `lookback + 1` | [Indicator-TdSetup](Indicator-TdSetup) |
+| `TdSequential` | Setup + Countdown 13 — canonical DeMark exhaustion. | `Candle` | `(setup, countdown)` | signed | `(4, 9, 2, 13)` | `max(4, 2) + 1` | [Indicator-TdSequential](Indicator-TdSequential) |
+| `TdCountdown` | Standalone Countdown 13 (auto-detects setup internally). | `Candle` | `f64` | `[-13, +13]` | `(4, 9, 2, 13)` | `max(4, 2) + 1` | [Indicator-TdCountdown](Indicator-TdCountdown) |
+| `TdCombo` | Stricter, faster countdown variant (3 strictness conditions). | `Candle` | `f64` | `[-13, +13]` | `(4, 9, 2, 13)` | `max(4, 2) + 1` | [Indicator-TdCombo](Indicator-TdCombo) |
+| `TdLines` | TDST support/resistance — extremes of completed setups. | `Candle` | `(resistance, support)` | unbounded; NaN before first setup | `(4, 9)` | `lookback + 1` | [Indicator-TdLines](Indicator-TdLines) |
+| `TdDeMarker` | High/low-extension based 0-1 momentum oscillator. | `Candle` | `f64` | `[0, 1]` | `period = 14` | `period + 1` | [Indicator-TdDeMarker](Indicator-TdDeMarker) |
+| `TdRei` | Range Expansion Index — conditionally-weighted short oscillator. | `Candle` | `f64` | `[-100, +100]` | `period = 5` | `period + 7` | [Indicator-TdRei](Indicator-TdRei) |
+| `TdPressure` | Volume-weighted DeMark pressure oscillator. | `Candle` | `f64` | `[-100, +100]` | `period = 5` | `period` | [Indicator-TdPressure](Indicator-TdPressure) |
+| `TdRangeProjection` | Next-bar high/low projection from current bar OHLC. | `Candle` | `(high, low)` | unbounded (price scale) | (no parameters) | `1` | [Indicator-TdRangeProjection](Indicator-TdRangeProjection) |
+| `TdDifferential` | 2-bar pressure-shift reversal pattern. | `Candle` | `f64` | `{-1, 0, +1}` | (no parameters) | `2` | [Indicator-TdDifferential](Indicator-TdDifferential) |
+| `TdOpen` | Gap-and-fade reversal signal (open outside prior range). | `Candle` | `f64` | `{-1, 0, +1}` | (no parameters) | `2` | [Indicator-TdOpen](Indicator-TdOpen) |
+| `TdRiskLevel` | Protective-stop level from setup extreme + true range. | `Candle` | `(buy_risk, sell_risk)` | unbounded; NaN before first setup | `(4, 9)` | `lookback + 1` | [Indicator-TdRiskLevel](Indicator-TdRiskLevel) |
+
+## Ichimoku & Charts
+
+Japanese cloud charting and candle-smoothing transforms.
+
+| Indicator | One-liner | Input | Output | Range | Defaults | Warmup | Deep dive |
+|-----------|-----------|-------|--------|-------|----------|--------|-----------|
+| `Ichimoku` | Five-line cloud system (Tenkan, Kijun, Senkou A/B, Chikou). | `Candle` | 5 `Option<f64>` fields | unbounded (price scale) | `(9, 26, 52, 26)` | `senkou_b + displacement - 1` (77 at defaults) | [Indicator-Ichimoku](Indicator-Ichimoku) |
+| `HeikinAshi` | "Average bar" candle-smoothing transform. | `Candle` | `(open, high, low, close)` | unbounded (price scale) | (no parameters) | `1` | [Indicator-HeikinAshi](Indicator-HeikinAshi) |
+
+## Candlestick Patterns
+
+Classical 1- / 2- / 3-bar candlestick pattern detectors. All take `Candle`
+input and return a signed `f64` (`+1` bullish, `-1` bearish, `0` no signal)
+unless noted. Pattern-shape checks only — combine with a trend filter for
+actionable signals.
+
+| Indicator | Pattern | Bars | Output | Defaults | Warmup | Deep dive |
+|-----------|---------|------|--------|----------|--------|-----------|
+| `Doji` | Indecision — body ≤ threshold·range. | 1 | `f64` (`0` or `+1`) | `body_threshold = 0.1` | `1` | [Indicator-Doji](Indicator-Doji) |
+| `Hammer` | Small body top, long lower shadow ≥ 2·body. | 1 | `f64` (`0` or `+1`) | (no parameters) | `1` | [Indicator-Hammer](Indicator-Hammer) |
+| `InvertedHammer` | Mirror of Hammer (long upper shadow). | 1 | `f64` (`0` or `+1`) | (no parameters) | `1` | [Indicator-InvertedHammer](Indicator-InvertedHammer) |
+| `HangingMan` | Same shape as Hammer, bearish reading at top of uptrend. | 1 | `f64` (`0` or `-1`) | (no parameters) | `1` | [Indicator-HangingMan](Indicator-HangingMan) |
+| `ShootingStar` | Same shape as Inverted Hammer, bearish reading at top. | 1 | `f64` (`0` or `-1`) | (no parameters) | `1` | [Indicator-ShootingStar](Indicator-ShootingStar) |
+| `Marubozu` | Full-body candle with (near-)no shadows. | 1 | `f64` (`{-1, 0, +1}`) | `shadow_tolerance = 0.05` | `1` | [Indicator-Marubozu](Indicator-Marubozu) |
+| `SpinningTop` | Small body, both shadows ≥ 2·body. | 1 | `f64` (`{-1, 0, +1}`) | `body_threshold = 0.3` | `1` | [Indicator-SpinningTop](Indicator-SpinningTop) |
+| `Engulfing` | 2-bar full-body engulfing reversal. | 2 | `f64` (`{-1, 0, +1}`) | (no parameters) | `2` | [Indicator-Engulfing](Indicator-Engulfing) |
+| `Harami` | 2-bar inside-body reversal (opposite of Engulfing). | 2 | `f64` (`{-1, 0, +1}`) | (no parameters) | `2` | [Indicator-Harami](Indicator-Harami) |
+| `PiercingDarkCloud` | 2-bar gap-and-recover-past-midpoint reversal. | 2 | `f64` (`{-1, 0, +1}`) | (no parameters) | `2` | [Indicator-PiercingDarkCloud](Indicator-PiercingDarkCloud) |
+| `Tweezer` | 2-bar matching-extreme reversal (Top / Bottom). | 2 | `f64` (`{-1, 0, +1}`) | `tolerance = 0.001` | `2` | [Indicator-Tweezer](Indicator-Tweezer) |
+| `MorningEveningStar` | 3-bar reversal: long bar + star + opposite long bar. | 3 | `f64` (`{-1, 0, +1}`) | (no parameters) | `3` | [Indicator-MorningEveningStar](Indicator-MorningEveningStar) |
+| `ThreeSoldiersOrCrows` | 3-bar continuation: three rising / falling long bars. | 3 | `f64` (`{-1, 0, +1}`) | (no parameters) | `3` | [Indicator-ThreeSoldiersOrCrows](Indicator-ThreeSoldiersOrCrows) |
+| `ThreeInside` | Confirmed Harami: Harami + close past Bar 1 body. | 3 | `f64` (`{-1, 0, +1}`) | (no parameters) | `3` | [Indicator-ThreeInside](Indicator-ThreeInside) |
+| `ThreeOutside` | Confirmed Engulfing: Engulfing + close past Bar 2 close. | 3 | `f64` (`{-1, 0, +1}`) | (no parameters) | `3` | [Indicator-ThreeOutside](Indicator-ThreeOutside) |
+
+## Market Profile
+
+Session-anchored value-area / opening-range / initial-balance indicators.
+All require manual `reset()` at session boundaries.
+
+| Indicator | One-liner | Input | Output | Range | Defaults | Warmup | Deep dive |
+|-----------|-----------|-------|--------|-------|----------|--------|-----------|
+| `ValueArea` | Rolling Market Profile: POC + VAH + VAL via volume bins. | `Candle` | `(poc, vah, val)` | unbounded (price scale) | `(period, bin_count, value_area_pct)` | `period` | [Indicator-ValueArea](Indicator-ValueArea) |
+| `InitialBalance` | First-N-bar session range, locked after warmup. | `Candle` | `(high, low)` | unbounded (price scale) | `period = 12` | `period` | [Indicator-InitialBalance](Indicator-InitialBalance) |
+| `OpeningRange` | Locked first-N range + live breakout-distance from midpoint. | `Candle` | `(high, low, breakout_distance)` | unbounded (price scale) | `period = 6` | `period` | [Indicator-OpeningRange](Indicator-OpeningRange) |
+
+## Risk / Performance
+
+Risk-adjusted return ratios, drawdown analytics, and tail-risk measures.
+Single-stream metrics take `f64` returns / equity; benchmark-relative metrics
+take `(asset, benchmark)` pairs.
+
+| Indicator | One-liner | Input | Output | Range | Defaults | Warmup | Deep dive |
+|-----------|-----------|-------|--------|-------|----------|--------|-----------|
+| `SharpeRatio` | `(mean - rf) / sample_stddev` rolling. | `f64` | `f64` | unbounded | `(period, rf)` | `period` | [Indicator-SharpeRatio](Indicator-SharpeRatio) |
+| `SortinoRatio` | Sharpe with downside-only deviation. | `f64` | `f64` | unbounded | `(period, mar)` | `period` | [Indicator-SortinoRatio](Indicator-SortinoRatio) |
+| `CalmarRatio` | `mean(returns) / max_drawdown(equity)` from window. | `f64` | `f64` | unbounded; `0` if no DD | `period` | `period` | [Indicator-CalmarRatio](Indicator-CalmarRatio) |
+| `OmegaRatio` | `Σ gains-above-threshold / Σ losses-below`. | `f64` | `f64` | `[0, ∞)` (`Inf` if all-positive) | `(period, threshold)` | `period` | [Indicator-OmegaRatio](Indicator-OmegaRatio) |
+| `MaxDrawdown` | Rolling worst peak-to-trough decline. | `f64` (equity) | `f64` | `[0, 1]` | `period` | `1` | [Indicator-MaxDrawdown](Indicator-MaxDrawdown) |
+| `AverageDrawdown` | Rolling mean drawdown depth (same as PainIndex). | `f64` (equity) | `f64` | `[0, 1]` | `period` | `period` | [Indicator-AverageDrawdown](Indicator-AverageDrawdown) |
+| `DrawdownDuration` | Bars elapsed since all-time peak. | `f64` (equity) | `u32` | `[0, ∞)` | (no parameters) | `1` | [Indicator-DrawdownDuration](Indicator-DrawdownDuration) |
+| `PainIndex` | Mean drawdown depth (Becker). | `f64` (equity) | `f64` | `[0, 1]` | `period` | `period` | [Indicator-PainIndex](Indicator-PainIndex) |
+| `ValueAtRisk` | Historical lower-tail quantile, sign-flipped. | `f64` | `f64` | `[0, ∞)` | `(period, confidence)` | `period` | [Indicator-ValueAtRisk](Indicator-ValueAtRisk) |
+| `ConditionalValueAtRisk` | Mean of returns beyond VaR (Expected Shortfall). | `f64` | `f64` | `[0, ∞)` | `(period, confidence)` | `period` | [Indicator-ConditionalValueAtRisk](Indicator-ConditionalValueAtRisk) |
+| `ProfitFactor` | `Σ positive / Σ \|negative\|` over window. | `f64` | `f64` | `[0, ∞)` (`Inf` if all-positive) | `period` | `period` | [Indicator-ProfitFactor](Indicator-ProfitFactor) |
+| `GainLossRatio` | `mean(wins) / mean(\|losses\|)`. | `f64` | `f64` | `[0, ∞)` | `period` | `period` | [Indicator-GainLossRatio](Indicator-GainLossRatio) |
+| `RecoveryFactor` | Cumulative `net_return / max_drawdown`. | `f64` (equity) | `f64` | unbounded; `0` if no DD | (no parameters) | `1` | [Indicator-RecoveryFactor](Indicator-RecoveryFactor) |
+| `KellyCriterion` | Rolling Kelly fraction `winrate − (1−winrate)/payoff_ratio`. | `f64` | `f64` | unbounded; typically `(0, 1)` | `period` | `period` | [Indicator-KellyCriterion](Indicator-KellyCriterion) |
+| `TreynorRatio` | `(mean_asset − rf) / Beta`. | `(f64, f64)` | `f64` | unbounded | `(period, rf)` | `period` | [Indicator-TreynorRatio](Indicator-TreynorRatio) |
+| `InformationRatio` | `mean(active) / tracking_error`. | `(f64, f64)` | `f64` | unbounded | `period` | `period` | [Indicator-InformationRatio](Indicator-InformationRatio) |
+| `Alpha` | Jensen's alpha — `mean(asset) − (rf + Beta·(mean_bench − rf))`. | `(f64, f64)` | `f64` | unbounded | `(period, rf)` | `period` | [Indicator-Alpha](Indicator-Alpha) |
 
 ## Pick the right indicator for…
 

@@ -7,14 +7,15 @@ Node.js, WebAssembly, and Rust itself. The same `update` call you write inside
 a live trading loop also drives the historical backtest of that same
 strategy — there is no second code path that drifts behind the streaming one.
 
-The project ships 213 indicators across nine families — moving averages,
+The project ships 214 indicators across sixteen families — moving averages,
 momentum oscillators, trend & directional, price oscillators, volatility &
-bands, bands & channels, trailing stops, volume, and price statistics — plus a small set of
-supporting types (`Candle`, `Tick`, `Chain`). The Rust core forbids `unsafe`,
-so every binding inherits a
-memory-safe implementation. Install is one command on every supported
-platform: `pip install wickra`, `cargo add wickra`, `npm install wickra` — no
-system compilers, no C dependencies, no headers.
+bands, bands & channels, trailing stops, volume, price statistics, Ehlers /
+cycle (DSP), pivots & S/R, DeMark, Ichimoku & charts, candlestick patterns,
+market profile, and risk / performance — plus a small set of supporting types
+(`Candle`, `Tick`, `Chain`). The Rust core forbids `unsafe`, so every binding
+inherits a memory-safe implementation. Install is one command on every
+supported platform: `pip install wickra`, `cargo add wickra`, `npm install
+wickra` — no system compilers, no C dependencies, no headers.
 
 Wickra is licensed under the **PolyForm Noncommercial 1.0.0** license.
 Personal projects, research, hobby trading bots, education, non-profits, and
@@ -45,10 +46,7 @@ Release notes and tagged builds:
   streaming via the `Indicator` and `BatchExt` traits, and the `Chain`
   combinator.
 - [Quickstart: Node](Quickstart-Node) — `npm install wickra`, basic
-  `SMA` and `MACD` calls, and the install surface. Windows x64 was
-  previously blocked by an npm spam filter on `wickra-win32-x64-msvc`;
-  that was resolved with npm Support, and 0.2.1 is the first release in
-  which `npm install wickra` works end-to-end on Windows.
+  `SMA` and `MACD` calls, and the install surface.
 - [Quickstart: WASM](Quickstart-WASM) — `npm install wickra-wasm`,
   building with `wasm-pack`, and running indicators client-side in a
   browser or bundler.
@@ -73,108 +71,204 @@ Release notes and tagged builds:
 - [FAQ](FAQ) — quick answers to the most common questions about
   warmup, NaN handling, thread safety, and the streaming-vs-batch contract.
 
-### Indicator reference
+## Indicator reference
 
 Start with [Indicators-Overview](Indicators-Overview) for the full
-eight-family taxonomy and the shared `Indicator` trait surface. The
-per-indicator pages below cover formulas, parameters, warmup behaviour, edge
-cases, and verified Rust / Python / Node examples. They are grouped by family,
-mirroring the `indicators/<family>/` directory layout.
+sixteen-family taxonomy with per-indicator formula / parameter / warmup
+tables. The links below are a quick alphabetical-by-family index into the
+214 deep-dive pages.
 
-**Moving Averages** — smooth the price series to surface direction.
+### Moving Averages (19)
 
-- [Indicator-Sma](Indicator-Sma)
-- [Indicator-Ema](Indicator-Ema)
-- [Indicator-Wma](Indicator-Wma)
-- [Indicator-Dema](Indicator-Dema)
-- [Indicator-Tema](Indicator-Tema)
-- [Indicator-Hma](Indicator-Hma)
-- [Indicator-Kama](Indicator-Kama)
-- [Indicator-Smma](Indicator-Smma)
-- [Indicator-Trima](Indicator-Trima)
-- [Indicator-Zlema](Indicator-Zlema)
-- [Indicator-T3](Indicator-T3)
-- [Indicator-Vwma](Indicator-Vwma)
+[Alligator](Indicator-Alligator) · [Alma](Indicator-Alma) ·
+[Dema](Indicator-Dema) · [Ema](Indicator-Ema) ·
+[Evwma](Indicator-Evwma) · [Frama](Indicator-Frama) ·
+[Hma](Indicator-Hma) · [Jma](Indicator-Jma) ·
+[Kama](Indicator-Kama) · [McGinleyDynamic](Indicator-McGinleyDynamic) ·
+[Sma](Indicator-Sma) · [Smma](Indicator-Smma) ·
+[T3](Indicator-T3) · [Tema](Indicator-Tema) ·
+[Trima](Indicator-Trima) · [Vidya](Indicator-Vidya) ·
+[Vwma](Indicator-Vwma) · [Wma](Indicator-Wma) ·
+[Zlema](Indicator-Zlema)
 
-**Momentum Oscillators** — measure the rate of price change.
+### Momentum Oscillators (20)
 
-- [Indicator-Rsi](Indicator-Rsi)
-- [Indicator-Stochastic](Indicator-Stochastic)
-- [Indicator-Cci](Indicator-Cci)
-- [Indicator-Roc](Indicator-Roc)
-- [Indicator-WilliamsR](Indicator-WilliamsR)
-- [Indicator-Mfi](Indicator-Mfi)
-- [Indicator-AwesomeOscillator](Indicator-AwesomeOscillator)
-- [Indicator-Mom](Indicator-Mom)
-- [Indicator-Cmo](Indicator-Cmo)
-- [Indicator-Tsi](Indicator-Tsi)
-- [Indicator-Pmo](Indicator-Pmo)
-- [Indicator-StochRsi](Indicator-StochRsi)
-- [Indicator-UltimateOscillator](Indicator-UltimateOscillator)
+[AwesomeOscillator](Indicator-AwesomeOscillator) · [Cci](Indicator-Cci) ·
+[Cmo](Indicator-Cmo) · [ConnorsRsi](Indicator-ConnorsRsi) ·
+[Inertia](Indicator-Inertia) · [Kst](Indicator-Kst) ·
+[LaguerreRsi](Indicator-LaguerreRsi) · [Mfi](Indicator-Mfi) ·
+[Mom](Indicator-Mom) · [Pgo](Indicator-Pgo) ·
+[Pmo](Indicator-Pmo) · [Roc](Indicator-Roc) ·
+[Rsi](Indicator-Rsi) · [Rvi](Indicator-Rvi) ·
+[Smi](Indicator-Smi) · [Stochastic](Indicator-Stochastic) ·
+[StochRsi](Indicator-StochRsi) · [Tsi](Indicator-Tsi) ·
+[UltimateOscillator](Indicator-UltimateOscillator) ·
+[WilliamsR](Indicator-WilliamsR)
 
-**Trend & Directional** — is there a trend, and which way?
+### Trend & Directional (13)
 
-- [Indicator-MacdIndicator](Indicator-MacdIndicator)
-- [Indicator-Adx](Indicator-Adx)
-- [Indicator-Aroon](Indicator-Aroon)
-- [Indicator-Trix](Indicator-Trix)
-- [Indicator-AroonOscillator](Indicator-AroonOscillator)
-- [Indicator-Vortex](Indicator-Vortex)
-- [Indicator-MassIndex](Indicator-MassIndex)
-- [Indicator-ChoppinessIndex](Indicator-ChoppinessIndex)
-- [Indicator-VerticalHorizontalFilter](Indicator-VerticalHorizontalFilter)
+[Adx](Indicator-Adx) · [Adxr](Indicator-Adxr) ·
+[Aroon](Indicator-Aroon) · [AroonOscillator](Indicator-AroonOscillator) ·
+[ChoppinessIndex](Indicator-ChoppinessIndex) ·
+[MacdIndicator](Indicator-MacdIndicator) · [MassIndex](Indicator-MassIndex) ·
+[Rwi](Indicator-Rwi) · [Tii](Indicator-Tii) ·
+[Trix](Indicator-Trix) ·
+[VerticalHorizontalFilter](Indicator-VerticalHorizontalFilter) ·
+[Vortex](Indicator-Vortex) · [WaveTrend](Indicator-WaveTrend)
 
-**Price Oscillators** — difference-of-averages momentum around zero.
+### Price Oscillators (11)
 
-- [Indicator-Ppo](Indicator-Ppo)
-- [Indicator-Dpo](Indicator-Dpo)
-- [Indicator-Coppock](Indicator-Coppock)
-- [Indicator-AcceleratorOscillator](Indicator-AcceleratorOscillator)
-- [Indicator-BalanceOfPower](Indicator-BalanceOfPower)
+[AcceleratorOscillator](Indicator-AcceleratorOscillator) ·
+[Apo](Indicator-Apo) ·
+[AwesomeOscillatorHistogram](Indicator-AwesomeOscillatorHistogram) ·
+[BalanceOfPower](Indicator-BalanceOfPower) · [Cfo](Indicator-Cfo) ·
+[Coppock](Indicator-Coppock) · [Dpo](Indicator-Dpo) ·
+[ElderImpulse](Indicator-ElderImpulse) · [Ppo](Indicator-Ppo) ·
+[Stc](Indicator-Stc) · [ZeroLagMacd](Indicator-ZeroLagMacd)
 
-**Volatility & Bands** — dispersion measures and price envelopes.
+### Volatility & Bands (18)
 
-- [Indicator-Atr](Indicator-Atr)
-- [Indicator-BollingerBands](Indicator-BollingerBands)
-- [Indicator-Keltner](Indicator-Keltner)
-- [Indicator-Donchian](Indicator-Donchian)
-- [Indicator-Natr](Indicator-Natr)
-- [Indicator-StdDev](Indicator-StdDev)
-- [Indicator-UlcerIndex](Indicator-UlcerIndex)
-- [Indicator-HistoricalVolatility](Indicator-HistoricalVolatility)
-- [Indicator-BollingerBandwidth](Indicator-BollingerBandwidth)
-- [Indicator-PercentB](Indicator-PercentB)
-- [Indicator-TrueRange](Indicator-TrueRange)
-- [Indicator-ChaikinVolatility](Indicator-ChaikinVolatility)
+[Atr](Indicator-Atr) · [BollingerBands](Indicator-BollingerBands) ·
+[BollingerBandwidth](Indicator-BollingerBandwidth) ·
+[ChaikinVolatility](Indicator-ChaikinVolatility) ·
+[DetrendedStdDev](Indicator-DetrendedStdDev) · [Donchian](Indicator-Donchian) ·
+[GarmanKlassVolatility](Indicator-GarmanKlassVolatility) ·
+[HistoricalVolatility](Indicator-HistoricalVolatility) ·
+[Keltner](Indicator-Keltner) · [Natr](Indicator-Natr) ·
+[ParkinsonVolatility](Indicator-ParkinsonVolatility) ·
+[PercentB](Indicator-PercentB) ·
+[RogersSatchellVolatility](Indicator-RogersSatchellVolatility) ·
+[RviVolatility](Indicator-RviVolatility) · [StdDev](Indicator-StdDev) ·
+[TrueRange](Indicator-TrueRange) · [UlcerIndex](Indicator-UlcerIndex) ·
+[YangZhangVolatility](Indicator-YangZhangVolatility)
 
-**Trailing Stops** — ATR-driven stop-loss trackers.
+### Bands & Channels (11)
 
-- [Indicator-Psar](Indicator-Psar)
-- [Indicator-SuperTrend](Indicator-SuperTrend)
-- [Indicator-ChandelierExit](Indicator-ChandelierExit)
-- [Indicator-ChandeKrollStop](Indicator-ChandeKrollStop)
-- [Indicator-AtrTrailingStop](Indicator-AtrTrailingStop)
+[AccelerationBands](Indicator-AccelerationBands) ·
+[AtrBands](Indicator-AtrBands) · [DoubleBollinger](Indicator-DoubleBollinger) ·
+[FractalChaosBands](Indicator-FractalChaosBands) ·
+[HurstChannel](Indicator-HurstChannel) ·
+[LinRegChannel](Indicator-LinRegChannel) ·
+[MaEnvelope](Indicator-MaEnvelope) ·
+[StandardErrorBands](Indicator-StandardErrorBands) ·
+[StarcBands](Indicator-StarcBands) · [TtmSqueeze](Indicator-TtmSqueeze) ·
+[VwapStdDevBands](Indicator-VwapStdDevBands)
 
-**Volume** — price moves weighted or confirmed by traded volume.
+### Trailing Stops (12)
 
-- [Indicator-Obv](Indicator-Obv)
-- [Indicator-Vwap](Indicator-Vwap)
-- [Indicator-Adl](Indicator-Adl)
-- [Indicator-VolumePriceTrend](Indicator-VolumePriceTrend)
-- [Indicator-ChaikinMoneyFlow](Indicator-ChaikinMoneyFlow)
-- [Indicator-ChaikinOscillator](Indicator-ChaikinOscillator)
-- [Indicator-ForceIndex](Indicator-ForceIndex)
-- [Indicator-EaseOfMovement](Indicator-EaseOfMovement)
+[AtrTrailingStop](Indicator-AtrTrailingStop) ·
+[ChandeKrollStop](Indicator-ChandeKrollStop) ·
+[ChandelierExit](Indicator-ChandelierExit) ·
+[DonchianStop](Indicator-DonchianStop) ·
+[HiLoActivator](Indicator-HiLoActivator) ·
+[PercentageTrailingStop](Indicator-PercentageTrailingStop) ·
+[Psar](Indicator-Psar) ·
+[RenkoTrailingStop](Indicator-RenkoTrailingStop) ·
+[StepTrailingStop](Indicator-StepTrailingStop) ·
+[SuperTrend](Indicator-SuperTrend) · [VoltyStop](Indicator-VoltyStop) ·
+[YoyoExit](Indicator-YoyoExit)
 
-**Price Statistics** — per-bar transforms and rolling regressions.
+### Volume (19)
 
-- [Indicator-TypicalPrice](Indicator-TypicalPrice)
-- [Indicator-MedianPrice](Indicator-MedianPrice)
-- [Indicator-WeightedClose](Indicator-WeightedClose)
-- [Indicator-LinearRegression](Indicator-LinearRegression)
-- [Indicator-LinRegSlope](Indicator-LinRegSlope)
-- [Indicator-ZScore](Indicator-ZScore)
-- [Indicator-LinRegAngle](Indicator-LinRegAngle)
+[AdOscillator](Indicator-AdOscillator) · [Adl](Indicator-Adl) ·
+[AnchoredVwap](Indicator-AnchoredVwap) ·
+[ChaikinMoneyFlow](Indicator-ChaikinMoneyFlow) ·
+[ChaikinOscillator](Indicator-ChaikinOscillator) ·
+[DemandIndex](Indicator-DemandIndex) ·
+[EaseOfMovement](Indicator-EaseOfMovement) ·
+[ForceIndex](Indicator-ForceIndex) · [Kvo](Indicator-Kvo) ·
+[MarketFacilitationIndex](Indicator-MarketFacilitationIndex) ·
+[Nvi](Indicator-Nvi) · [Obv](Indicator-Obv) ·
+[Pvi](Indicator-Pvi) · [RollingVwap](Indicator-RollingVwap) ·
+[Tsv](Indicator-Tsv) · [VolumeOscillator](Indicator-VolumeOscillator) ·
+[VolumePriceTrend](Indicator-VolumePriceTrend) ·
+[Vwap](Indicator-Vwap) · [Vzo](Indicator-Vzo)
+
+### Price Statistics (19)
+
+[Autocorrelation](Indicator-Autocorrelation) · [Beta](Indicator-Beta) ·
+[CoefficientOfVariation](Indicator-CoefficientOfVariation) ·
+[HurstExponent](Indicator-HurstExponent) · [Kurtosis](Indicator-Kurtosis) ·
+[LinearRegression](Indicator-LinearRegression) ·
+[LinRegAngle](Indicator-LinRegAngle) · [LinRegSlope](Indicator-LinRegSlope) ·
+[MedianAbsoluteDeviation](Indicator-MedianAbsoluteDeviation) ·
+[MedianPrice](Indicator-MedianPrice) ·
+[PearsonCorrelation](Indicator-PearsonCorrelation) ·
+[RSquared](Indicator-RSquared) · [Skewness](Indicator-Skewness) ·
+[SpearmanCorrelation](Indicator-SpearmanCorrelation) ·
+[StandardError](Indicator-StandardError) ·
+[TypicalPrice](Indicator-TypicalPrice) · [Variance](Indicator-Variance) ·
+[WeightedClose](Indicator-WeightedClose) · [ZScore](Indicator-ZScore)
+
+### Ehlers / Cycle (DSP) (16)
+
+[AdaptiveCycle](Indicator-AdaptiveCycle) ·
+[CenterOfGravity](Indicator-CenterOfGravity) ·
+[CyberneticCycle](Indicator-CyberneticCycle) · [Decycler](Indicator-Decycler) ·
+[DecyclerOscillator](Indicator-DecyclerOscillator) ·
+[EhlersStochastic](Indicator-EhlersStochastic) ·
+[EmpiricalModeDecomposition](Indicator-EmpiricalModeDecomposition) ·
+[Fama](Indicator-Fama) · [FisherTransform](Indicator-FisherTransform) ·
+[HilbertDominantCycle](Indicator-HilbertDominantCycle) ·
+[InstantaneousTrendline](Indicator-InstantaneousTrendline) ·
+[InverseFisherTransform](Indicator-InverseFisherTransform) ·
+[Mama](Indicator-Mama) · [RoofingFilter](Indicator-RoofingFilter) ·
+[SineWave](Indicator-SineWave) · [SuperSmoother](Indicator-SuperSmoother)
+
+### Pivots & S/R (7)
+
+[Camarilla](Indicator-Camarilla) · [ClassicPivots](Indicator-ClassicPivots) ·
+[DemarkPivots](Indicator-DemarkPivots) ·
+[FibonacciPivots](Indicator-FibonacciPivots) ·
+[WilliamsFractals](Indicator-WilliamsFractals) ·
+[WoodiePivots](Indicator-WoodiePivots) · [ZigZag](Indicator-ZigZag)
+
+### DeMark (12)
+
+[TdCombo](Indicator-TdCombo) · [TdCountdown](Indicator-TdCountdown) ·
+[TdDeMarker](Indicator-TdDeMarker) ·
+[TdDifferential](Indicator-TdDifferential) · [TdLines](Indicator-TdLines) ·
+[TdOpen](Indicator-TdOpen) · [TdPressure](Indicator-TdPressure) ·
+[TdRangeProjection](Indicator-TdRangeProjection) · [TdRei](Indicator-TdRei) ·
+[TdRiskLevel](Indicator-TdRiskLevel) ·
+[TdSequential](Indicator-TdSequential) · [TdSetup](Indicator-TdSetup)
+
+### Ichimoku & Charts (2)
+
+[HeikinAshi](Indicator-HeikinAshi) · [Ichimoku](Indicator-Ichimoku)
+
+### Candlestick Patterns (15)
+
+[Doji](Indicator-Doji) · [Engulfing](Indicator-Engulfing) ·
+[Hammer](Indicator-Hammer) · [HangingMan](Indicator-HangingMan) ·
+[Harami](Indicator-Harami) · [InvertedHammer](Indicator-InvertedHammer) ·
+[Marubozu](Indicator-Marubozu) ·
+[MorningEveningStar](Indicator-MorningEveningStar) ·
+[PiercingDarkCloud](Indicator-PiercingDarkCloud) ·
+[ShootingStar](Indicator-ShootingStar) · [SpinningTop](Indicator-SpinningTop) ·
+[ThreeInside](Indicator-ThreeInside) · [ThreeOutside](Indicator-ThreeOutside) ·
+[ThreeSoldiersOrCrows](Indicator-ThreeSoldiersOrCrows) ·
+[Tweezer](Indicator-Tweezer)
+
+### Market Profile (3)
+
+[InitialBalance](Indicator-InitialBalance) ·
+[OpeningRange](Indicator-OpeningRange) · [ValueArea](Indicator-ValueArea)
+
+### Risk / Performance (17)
+
+[Alpha](Indicator-Alpha) · [AverageDrawdown](Indicator-AverageDrawdown) ·
+[CalmarRatio](Indicator-CalmarRatio) ·
+[ConditionalValueAtRisk](Indicator-ConditionalValueAtRisk) ·
+[DrawdownDuration](Indicator-DrawdownDuration) ·
+[GainLossRatio](Indicator-GainLossRatio) ·
+[InformationRatio](Indicator-InformationRatio) ·
+[KellyCriterion](Indicator-KellyCriterion) ·
+[MaxDrawdown](Indicator-MaxDrawdown) · [OmegaRatio](Indicator-OmegaRatio) ·
+[PainIndex](Indicator-PainIndex) · [ProfitFactor](Indicator-ProfitFactor) ·
+[RecoveryFactor](Indicator-RecoveryFactor) ·
+[SharpeRatio](Indicator-SharpeRatio) · [SortinoRatio](Indicator-SortinoRatio) ·
+[TreynorRatio](Indicator-TreynorRatio) · [ValueAtRisk](Indicator-ValueAtRisk)
 
 ## See also
 

@@ -45,15 +45,6 @@
 - [Wma](Indicator-Wma)
 - [Zlema](Indicator-Zlema)
 
-### Price Oscillators
-
-- [Apo](Indicator-Apo)
-- [AwesomeOscillatorHistogram](Indicator-AwesomeOscillatorHistogram)
-- [Cfo](Indicator-Cfo)
-- [ElderImpulse](Indicator-ElderImpulse)
-- [Stc](Indicator-Stc)
-- [ZeroLagMacd](Indicator-ZeroLagMacd)
-
 ### Momentum Oscillators
 
 - [AwesomeOscillator](Indicator-AwesomeOscillator)
@@ -96,10 +87,16 @@
 ### Price Oscillators
 
 - [AcceleratorOscillator](Indicator-AcceleratorOscillator)
+- [Apo](Indicator-Apo)
+- [AwesomeOscillatorHistogram](Indicator-AwesomeOscillatorHistogram)
 - [BalanceOfPower](Indicator-BalanceOfPower)
+- [Cfo](Indicator-Cfo)
 - [Coppock](Indicator-Coppock)
 - [Dpo](Indicator-Dpo)
+- [ElderImpulse](Indicator-ElderImpulse)
 - [Ppo](Indicator-Ppo)
+- [Stc](Indicator-Stc)
+- [ZeroLagMacd](Indicator-ZeroLagMacd)
 
 ### Volatility & Bands
 
