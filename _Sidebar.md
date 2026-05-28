@@ -140,8 +140,15 @@
 - [AtrTrailingStop](Indicator-AtrTrailingStop)
 - [ChandeKrollStop](Indicator-ChandeKrollStop)
 - [ChandelierExit](Indicator-ChandelierExit)
+- [DonchianStop](Indicator-DonchianStop)
+- [HiLoActivator](Indicator-HiLoActivator)
+- [PercentageTrailingStop](Indicator-PercentageTrailingStop)
 - [Psar](Indicator-Psar)
+- [RenkoTrailingStop](Indicator-RenkoTrailingStop)
+- [StepTrailingStop](Indicator-StepTrailingStop)
 - [SuperTrend](Indicator-SuperTrend)
+- [VoltyStop](Indicator-VoltyStop)
+- [YoyoExit](Indicator-YoyoExit)
 
 ### Volume
 
