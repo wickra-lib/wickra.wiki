@@ -170,3 +170,8 @@
 - [OpeningRange](Indicator-OpeningRange)
 - [ValueArea](Indicator-ValueArea)
 
+### Ichimoku & Charts
+
+- [HeikinAshi](Indicator-HeikinAshi)
+- [Ichimoku](Indicator-Ichimoku)
+
