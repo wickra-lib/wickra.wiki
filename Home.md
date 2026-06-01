@@ -2,10 +2,6 @@
 
 📖 **Wickra's documentation now lives at [docs.wickra.org](https://docs.wickra.org).**
 
-This wiki is no longer maintained. Every page here was a 1:1 duplicate of the
-documentation site, which is now the single source of truth — kept in sync with
-the library on every release. Please update your bookmarks.
-
 ## Jump straight to
 
 - **[Documentation home](https://docs.wickra.org)**
